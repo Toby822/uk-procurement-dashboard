@@ -7,11 +7,16 @@ from pathlib import Path
 TEMPLATE = Path(__file__).with_name("web") / "dashboard.html"
 
 
-def export(db_path, output):
+def export(db_path, output, process_id=None):
     if not db_path.is_file():
         raise FileNotFoundError("Build the notice index with python procurement/index.py first")
     with sqlite3.connect(db_path.resolve().as_uri() + "?mode=ro", uri=True) as db:
-        raw = db.execute("SELECT payload FROM release ORDER BY published, id, ocid")
+        query = "SELECT payload FROM release"
+        parameters = ()
+        if process_id is not None:
+            query += " WHERE ocid = ?"
+            parameters = (process_id,)
+        raw = db.execute(query + " ORDER BY published, id, ocid", parameters)
         notices = [json.loads(row[0]) for row in raw]
     payload = json.dumps(notices, separators=(",", ":"), ensure_ascii=True).replace("<", "\\u003c")
     html = TEMPLATE.read_text().replace("/*__NOTICE_DATA__*/", payload)
@@ -24,5 +29,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", type=Path, default=Path("results/notices.sqlite3"))
     parser.add_argument("--output", type=Path, default=Path("results/dashboard.html"))
+    parser.add_argument("--process-id", help="Export only the exact procurement process ID (OCID)")
     args = parser.parse_args()
-    export(args.db, args.output)
+    export(args.db, args.output, args.process_id)
