@@ -57,6 +57,7 @@ th,td{text-align:left;padding:8px 5px;border-bottom:1px solid #e4edef}
 <div><strong id="process-count"></strong><span>Procurement processes</span></div>
 <div><strong id="multi-count"></strong><span>Processes with multiple releases</span></div>
 </div>
+<p class="small">Filters are saved in this page’s address. Bookmark the page to keep a view.</p>
 <p id="status" class="small" role="status"></p>
 <div class="grid">
 <section class="panel"><h2>Notices by publication date</h2><div class="chart" id="dates"></div></section>
@@ -166,7 +167,29 @@ id("export").addEventListener("click", () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 
+const filterNames = ["from", "to", "tag", "process", "asof"];
+
+function restoreView() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  for (const name of filterNames) id(name).value = params.get(name) || "";
+}
+
+function saveView() {
+  const params = new URLSearchParams();
+  for (const name of filterNames) {
+    const value = id(name).value;
+    if (value) params.set(name, value);
+  }
+  const hash = params.toString();
+  const url = location.pathname + location.search + (hash ? "#" + hash : "");
+  history.replaceState(null, "", url);
+}
+
+window.addEventListener("hashchange", () => { restoreView(); update(); });
+restoreView();
+
 function update() {
+  saveView();
   const first = id("from").value;
   const last = id("to").value;
   const tag = id("tag").value;

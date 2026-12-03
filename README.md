@@ -8,7 +8,7 @@ The importer commits one API page at a time. A recovery check kills it halfway t
 
 ## Open the dashboard
 
-Download or clone this repository and open [`results/dashboard.html`](results/dashboard.html) in a browser. It is self-contained and works offline. Click a chart label to filter the sample; use **Clear filters** to reset it. **Load a sample process** opens a process with more than one notice. The matching-notices table shows 25 results per page. Select a Process ID to inspect its publication history. **Export filtered CSV** downloads every matching notice across all pages.
+Download or clone this repository and open [`results/dashboard.html`](results/dashboard.html) in a browser. It is self-contained and works offline. Click a chart label to filter the sample; use **Clear filters** to reset it. **Load a sample process** opens a process with more than one notice. The matching-notices table shows 25 results per page. Select a Process ID to inspect its publication history. **Export filtered CSV** downloads every matching notice across all pages. Filters are saved in the address fragment, so a bookmarked view restores its dates, tag, process and historical cutoff. Links shared with another person need their copy of the same offline file.
 
 ## Rebuild
 

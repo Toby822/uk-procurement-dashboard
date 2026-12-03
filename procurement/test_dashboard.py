@@ -116,3 +116,21 @@ class DashboardTest(unittest.TestCase):
             self.assertTrue(all(x == process for x in page.locator("#notices button").all_text_contents()))
             self.assertEqual(page.evaluate("document.documentElement.scrollWidth"), 390)
             browser.close()
+
+    def test_bookmarked_filters_restore_and_clear(self):
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(
+                executable_path=os.environ.get("CHROMIUM_EXECUTABLE"), args=["--no-sandbox"])
+            page = browser.new_page()
+            page.goto(DASHBOARD.resolve().as_uri() + "#tag=tender&process=ocds")
+            self.assertEqual(page.locator("#tag").input_value(), "tender")
+            self.assertEqual(page.locator("#process").input_value(), "ocds")
+            page.locator("#from").fill("2025-07-01")
+            self.assertIn("from=2025-07-01", page.url)
+            page.reload()
+            self.assertEqual(page.locator("#from").input_value(), "2025-07-01")
+            self.assertEqual(page.locator("#tag").input_value(), "tender")
+            page.get_by_role("button", name="Clear filters").click()
+            self.assertNotIn("#", page.url)
+            self.assertEqual(page.locator("#release-count").inner_text(), "1,400")
+            browser.close()
