@@ -207,11 +207,15 @@ function update() {
   saveView();
   const first = id("from").value;
   const last = id("to").value;
+  const invalidRange = first && last && first > last;
+  id("from").setCustomValidity(invalidRange ? "The start date must not be after the end date." : "");
+  id("from").setAttribute("aria-invalid", invalidRange ? "true" : "false");
+  id("to").setAttribute("aria-invalid", invalidRange ? "true" : "false");
   const tag = id("tag").value;
   const process = id("process").value.trim().toLowerCase();
   const filtered = notices.filter(row => {
     const day = row.time.slice(0, 10);
-    return (!first || day >= first) && (!last || day <= last) &&
+    return !invalidRange && (!first || day >= first) && (!last || day <= last) &&
       (!tag || row.tag.includes(tag)) && (!process || row.ocid.toLowerCase().includes(process));
   });
   visibleNotices = filtered;
@@ -222,7 +226,9 @@ function update() {
   id("release-count").textContent = fmt.format(filtered.length);
   id("process-count").textContent = fmt.format(processes.size);
   id("multi-count").textContent = fmt.format([...processes.values()].filter(n => n > 1).length);
-  id("status").textContent = filtered.length ? "" : "No notices match these filters.";
+  id("status").textContent = invalidRange
+    ? "The start date is after the end date. Adjust the dates to see results."
+    : filtered.length ? "" : "No notices match these filters.";
   chart(id("dates"), [...counts(filtered, row => [row.time.slice(0, 10)])], day => {
     id("from").value = day; id("to").value = day; update();
   });

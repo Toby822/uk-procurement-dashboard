@@ -134,3 +134,19 @@ class DashboardTest(unittest.TestCase):
             self.assertNotIn("#", page.url)
             self.assertEqual(page.locator("#release-count").inner_text(), "1,400")
             browser.close()
+
+    def test_reversed_dates_explain_empty_results(self):
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(
+                executable_path=os.environ.get("CHROMIUM_EXECUTABLE"), args=["--no-sandbox"])
+            page = browser.new_page()
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.locator("#from").fill("2025-07-15")
+            page.locator("#to").fill("2025-07-01")
+            self.assertIn("start date is after", page.locator("#status").inner_text())
+            self.assertEqual(page.locator("#from").get_attribute("aria-invalid"), "true")
+            self.assertTrue(page.locator("#export").is_disabled())
+            page.get_by_role("button", name="Clear filters").click()
+            self.assertEqual(page.locator("#from").get_attribute("aria-invalid"), "false")
+            self.assertEqual(page.locator("#release-count").inner_text(), "1,400")
+            browser.close()
