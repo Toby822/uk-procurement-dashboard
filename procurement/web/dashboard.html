@@ -13,20 +13,20 @@ h1{font-size:clamp(1.85rem,4vw,3.3rem);line-height:1.12;margin:0 0 12px;letter-s
 h2{font-size:1.1rem;margin:0 0 12px}
 p{margin:0;color:#465760}a{color:#115f5b}
 .filters{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0}
-label{display:grid;gap:4px;font-size:.82rem;font-weight:650}
-input,select,button{font:inherit;font-size:.92rem;line-height:1.25;color:inherit;background:#fff;border:1px solid #a9bbc1;border-radius:6px;height:42px;min-height:42px;padding:0 9px}
+label{display:grid;gap:6px;font-size:.875rem;font-weight:650}
+input,select,button{font:inherit;font-size:.92rem;line-height:1.25;color:inherit;background:#fff;border:1px solid #a9bbc1;border-radius:6px;height:44px;min-height:44px;padding:0 9px}
 #process{width:236px;max-width:100%}#tag{width:182px;max-width:100%;appearance:none;padding-right:30px;background:#fff linear-gradient(45deg,transparent 50%,#465760 50%) calc(100% - 16px) center/5px 5px no-repeat}button{cursor:pointer}button:hover{background:#dceceb}
 .summary{display:flex;gap:28px;flex-wrap:wrap;margin:0 0 22px}
 .summary div{min-width:130px;border-left:3px solid #178079;padding-left:11px}
 .summary strong{display:block;font-size:1.75rem;letter-spacing:-.045em}
-.summary span{font-size:.85rem;color:#465760}
+.summary span{font-size:.875rem;color:#465760}
 .grid{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-bottom:16px}
 .panel{background:#fff;padding:19px;border:1px solid #d9e4e7;border-radius:10px;min-width:0}
-.chart{display:grid;gap:5px}.row{display:grid;grid-template-columns:minmax(130px,1fr) minmax(70px,2fr) 42px;gap:10px;align-items:center;font-size:.84rem}
+.chart{display:grid;gap:5px}.row{display:grid;grid-template-columns:minmax(130px,1fr) minmax(70px,2fr) 42px;gap:10px;align-items:center;font-size:.875rem}
 .row button{height:auto;min-height:25px;text-align:left;border:0;padding:2px 3px;overflow-wrap:anywhere}
 .bar{height:13px;background:#e6eff0;border-radius:3px;overflow:hidden}
 .bar div{background:#187d76;height:100%;border-radius:3px}
-.small{font-size:.82rem}
+.small{font-size:.875rem}
 .table-scroll{overflow-x:auto}.table-scroll table{min-width:620px}
 .pagination{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px}
 .process-link{height:auto;min-height:32px;text-align:left;border:0;color:#115f5b;padding:3px 0;overflow-wrap:anywhere}
@@ -37,6 +37,21 @@ table{width:100%;border-collapse:collapse;font-size:.87rem;margin-top:13px;overf
 th,td{text-align:left;padding:8px 5px;border-bottom:1px solid #e4edef}
 #status,#history-status{margin:8px 0}
 @media(max-width:660px){main{width:calc(100% - 24px);margin:23px auto}.grid{grid-template-columns:1fr}.panel{padding:13px}.summary{gap:14px}.row{grid-template-columns:minmax(99px,1.3fr) minmax(50px,1fr) 35px;gap:6px} #process{width:190px}}
+/* Keep data dense on desktop and touch targets usable on small screens. */
+body{background:#f5f7f9;color:#172b3a}
+main{margin-top:32px}
+header{padding:28px;background:#172b3a;color:#fff;border:0;border-radius:10px}
+header p{color:#d5e0e7;max-width:76ch}header a{color:#9fe0d6}
+h1{font-size:clamp(1.7rem,4vw,2.7rem);letter-spacing:-.025em}
+.filters{align-items:end;padding:18px;background:#fff;border:1px solid #d9e4e7;border-radius:10px}
+.filters label{flex:1 1 150px}.filters input,.filters select{width:100%!important}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #317fba;outline-offset:3px}
+.summary strong,#page-status,.row span{font-variant-numeric:tabular-nums}
+th{background:#f1f5f7;font-weight:650}tbody tr:hover{background:#f4f9f8}
+td{vertical-align:top}.pagination{justify-content:flex-end}
+#status:not(:empty){padding:12px;border-left:3px solid #9c6a16;background:#fff6df;color:#573900}
+@media(max-width:660px){header{padding:20px}.filters{gap:14px;padding:14px}.filters label{flex-basis:calc(50% - 14px);min-width:0}.filters button{flex:1 1 140px}.summary strong{font-size:1.5rem}.pagination{justify-content:space-between}.pagination span{flex:1 1 100%;order:-1}}
+@media(pointer:coarse){.row button,.process-link{min-height:44px}}
 </style>
 </head>
 <body><main>
