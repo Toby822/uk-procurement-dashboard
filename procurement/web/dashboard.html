@@ -64,6 +64,8 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <label>To <input id="to" type="date"></label>
 <label>Notice tag <select id="tag"><option value="">All tags</option></select></label>
 <label>Process ID <input id="process" type="text" spellcheck="false" placeholder="e.g. ocds-h6vhtk-029897"></label>
+<button id="latest-week" type="button">Latest 7 sample days</button>
+<button id="latest-month" type="button">Latest 30 sample days</button>
 <button id="reset" type="button">Clear filters</button>
 <button id="export" type="button">Export filtered CSV</button>
 </section>
@@ -257,6 +259,20 @@ id("reset").addEventListener("click", () => {
   for (const name of ["from", "to", "tag", "process", "asof"]) id(name).value = "";
   update();
 });
+function latestDays(days) {
+  if (!notices.length) return;
+  const last = notices[notices.length - 1].time.slice(0, 10);
+  const first = new Date(last + "T00:00:00Z");
+  first.setUTCDate(first.getUTCDate() - days + 1);
+  id("from").value = first.toISOString().slice(0, 10);
+  id("to").value = last;
+  update();
+}
+id("latest-week").addEventListener("click", () => latestDays(7));
+id("latest-month").addEventListener("click", () => latestDays(30));
+id("latest-week").disabled = notices.length === 0;
+id("latest-month").disabled = notices.length === 0;
+
 id("sample").addEventListener("click", () => {
   const sample = [...counts(notices, row => [row.ocid])].find(([, n]) => n > 1);
   if (!sample) return;

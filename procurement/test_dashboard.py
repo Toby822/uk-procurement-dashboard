@@ -150,3 +150,23 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(page.locator("#from").get_attribute("aria-invalid"), "false")
             self.assertEqual(page.locator("#release-count").inner_text(), "1,400")
             browser.close()
+
+    def test_latest_sample_date_shortcuts(self):
+        from datetime import datetime, timedelta
+        with sqlite3.connect(DB) as db:
+            latest, = db.execute("SELECT MAX(published) FROM release").fetchone()
+        last = latest[:10]
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(
+                executable_path=os.environ.get("CHROMIUM_EXECUTABLE"), args=["--no-sandbox"])
+            page = browser.new_page()
+            page.goto(DASHBOARD.resolve().as_uri())
+            for days, button in [(7, "#latest-week"), (30, "#latest-month")]:
+                page.locator(button).click()
+                first = (datetime.fromisoformat(last) - timedelta(days=days-1)).date().isoformat()
+                self.assertEqual(page.locator("#from").input_value(), first)
+                self.assertEqual(page.locator("#to").input_value(), last)
+                with sqlite3.connect(DB) as db:
+                    expected, = db.execute("SELECT COUNT(*) FROM release WHERE substr(published,1,10) BETWEEN ? AND ?", (first,last)).fetchone()
+                self.assertEqual(page.locator("#release-count").inner_text(), f"{expected:,}")
+            browser.close()
