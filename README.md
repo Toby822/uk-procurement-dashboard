@@ -8,7 +8,7 @@ The importer commits one API page at a time. A recovery check kills it halfway t
 
 ## Open the dashboard
 
-Download or clone this repository and open [`results/dashboard.html`](results/dashboard.html) in a browser. It is self-contained and works offline. Click a chart label to filter the sample; use **Clear filters** to reset it. **Load a sample process** opens a process with more than one notice.
+Download or clone this repository and open [`results/dashboard.html`](results/dashboard.html) in a browser. It is self-contained and works offline. Click a chart label to filter the sample; use **Clear filters** to reset it. **Load a sample process** opens a process with more than one notice. The matching-notices table shows 25 results per page. Select a Process ID to inspect its publication history. **Export filtered CSV** downloads every matching notice across all pages.
 
 ## Rebuild
 
@@ -63,3 +63,4 @@ Sources: [Find a Tender](https://www.find-tender.service.gov.uk/), [Cabinet Offi
 
 
 To redraw the saved figure, install `requirements-plots.txt` and run `python -m procurement.plot`.
+

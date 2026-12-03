@@ -27,6 +27,10 @@ input,select,button{font:inherit;font-size:.92rem;line-height:1.25;color:inherit
 .bar{height:13px;background:#e6eff0;border-radius:3px;overflow:hidden}
 .bar div{background:#187d76;height:100%;border-radius:3px}
 .small{font-size:.82rem}
+.table-scroll{overflow-x:auto}.table-scroll table{min-width:620px}
+.pagination{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.process-link{height:auto;min-height:32px;text-align:left;border:0;color:#115f5b;padding:3px 0;overflow-wrap:anywhere}
+button:disabled{cursor:default;opacity:.5}
 .history-controls{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
 .history-controls input{max-width:100%}
 table{width:100%;border-collapse:collapse;font-size:.87rem;margin-top:13px;overflow-wrap:anywhere}
@@ -59,6 +63,11 @@ th,td{text-align:left;padding:8px 5px;border-bottom:1px solid #e4edef}
 <section class="panel"><h2>Notice tags</h2><p class="small">One notice can carry multiple tags.</p><div class="chart" id="tags"></div></section>
 </div>
 <section class="panel">
+<h2>Matching notices</h2>
+<div class="table-scroll"><table aria-label="Matching notices"><thead><tr><th>Published UTC</th><th>Process ID</th><th>Notice ID</th><th>Tags</th></tr></thead><tbody id="notices"></tbody></table></div>
+<nav class="pagination" aria-label="Notice pages"><button id="previous" type="button">Previous</button><span id="page-status" role="status"></span><button id="next" type="button">Next</button></nav>
+</section>
+<section class="panel" style="margin-top:16px">
 <h2>Publication history</h2>
 <div class="history-controls"><label>As of (UTC) <input id="asof" type="datetime-local" step="1"></label><button id="sample" type="button">Load a sample process</button></div>
 <p id="history-status" class="small" aria-live="polite"></p>
@@ -106,6 +115,36 @@ function chart(container, pairs, select, display = x => x) {
 }
 
 let visibleNotices = [];
+let currentPage = 0;
+const pageSize = 25;
+
+function renderNotices() {
+  const start = currentPage * pageSize;
+  const page = visibleNotices.slice(start, start + pageSize);
+  id("notices").replaceChildren(...page.map(row => {
+    const tr = document.createElement("tr");
+    for (const value of [row.time.replace("T", " ").slice(0, 19), row.ocid, row.id, row.tag.join(", ")]) {
+      const td = document.createElement("td");
+      if (tr.children.length === 1) {
+        const button = document.createElement("button");
+        button.className = "process-link";
+        button.textContent = value;
+        button.addEventListener("click", () => { id("process").value = row.ocid; update(); });
+        td.append(button);
+      } else td.textContent = value;
+      tr.append(td);
+    }
+    return tr;
+  }));
+  id("page-status").textContent = page.length
+    ? `${fmt.format(start + 1)}–${fmt.format(start + page.length)} of ${fmt.format(visibleNotices.length)} notices`
+    : "No matching notices";
+  id("previous").disabled = currentPage === 0;
+  id("next").disabled = start + pageSize >= visibleNotices.length;
+}
+
+id("previous").addEventListener("click", () => { if (currentPage > 0) { currentPage--; renderNotices(); } });
+id("next").addEventListener("click", () => { if ((currentPage + 1) * pageSize < visibleNotices.length) { currentPage++; renderNotices(); } });
 
 function csvField(value) {
   const text = String(value);
@@ -138,6 +177,8 @@ function update() {
       (!tag || row.tag.includes(tag)) && (!process || row.ocid.toLowerCase().includes(process));
   });
   visibleNotices = filtered;
+  currentPage = 0;
+  renderNotices();
   id("export").disabled = filtered.length === 0;
   const processes = counts(filtered, row => [row.ocid]);
   id("release-count").textContent = fmt.format(filtered.length);
@@ -183,3 +224,4 @@ update();
 </script>
 </body>
 </html>
+

@@ -95,3 +95,24 @@ class DashboardTest(unittest.TestCase):
                 self.assertEqual(page.evaluate('csvField(\'a,"b"\')'), '"a,""b"""')
                 self.assertEqual(page.evaluate('csvField("=1+1")'), '"\'=1+1"')
             browser.close()
+
+
+    def test_notice_pages_and_process_selection(self):
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(
+                executable_path=os.environ.get("CHROMIUM_EXECUTABLE"), args=["--no-sandbox"])
+            page = browser.new_page(viewport={"width": 390, "height": 844})
+            page.goto(DASHBOARD.resolve().as_uri())
+            self.assertEqual(page.locator("#notices tr").count(), 25)
+            self.assertTrue(page.locator("#previous").is_disabled())
+            first = page.locator("#notices tr").first.inner_text()
+            page.locator("#next").click()
+            self.assertNotEqual(page.locator("#notices tr").first.inner_text(), first)
+            self.assertTrue(page.locator("#page-status").inner_text().startswith("26"))
+            process = page.locator("#notices button").first.inner_text()
+            page.locator("#notices button").first.click()
+            self.assertEqual(page.locator("#process").input_value(), process)
+            self.assertTrue(page.locator("#previous").is_disabled())
+            self.assertTrue(all(x == process for x in page.locator("#notices button").all_text_contents()))
+            self.assertEqual(page.evaluate("document.documentElement.scrollWidth"), 390)
+            browser.close()
