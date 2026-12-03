@@ -214,3 +214,23 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(page.locator("#notice").input_value(), "")
             self.assertEqual(page.locator("#release-count").inner_text(), "1,400")
             browser.close()
+
+    def test_sorting_preserves_counts_and_bookmarked_choice(self):
+        with sqlite3.connect(DB) as db:
+            newest, = db.execute("SELECT MAX(published) FROM release").fetchone()
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(
+                executable_path=os.environ.get("CHROMIUM_EXECUTABLE"), args=["--no-sandbox"])
+            page = browser.new_page()
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.locator("#next").click()
+            page.locator("#sort").select_option("latest")
+            self.assertEqual(page.locator("#notices tr").first.locator("td").first.inner_text(), newest.replace("T", " ")[:19])
+            self.assertEqual(page.locator("#release-count").inner_text(), "1,400")
+            self.assertTrue(page.locator("#previous").is_disabled())
+            page.reload()
+            self.assertEqual(page.locator("#sort").input_value(), "latest")
+            page.locator("#sort").select_option("process")
+            ids = page.locator("#notices button").all_text_contents()
+            self.assertEqual(ids, sorted(ids))
+            browser.close()
