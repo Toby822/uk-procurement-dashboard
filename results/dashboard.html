@@ -87,7 +87,7 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 </section>
 <section class="panel" style="margin-top:16px">
 <h2>Publication history</h2>
-<div class="history-controls"><label>As of (UTC) <input id="asof" type="datetime-local" step="1"></label><button id="sample" type="button">Load a sample process</button></div>
+<div class="history-controls"><label>As of (UTC) <input id="asof" type="datetime-local" step="1"></label><button id="sample" type="button">Load a sample process</button><button id="export-history" type="button">Export history CSV</button></div>
 <p id="history-status" class="small" aria-live="polite"></p>
 <table aria-label="Publication history"><thead><tr><th>Published UTC</th><th>Notice ID</th><th>Tags</th></tr></thead><tbody id="history"></tbody></table>
 </section>
@@ -133,6 +133,7 @@ function chart(container, pairs, select, display = x => x) {
 }
 
 let visibleNotices = [];
+let visibleHistory = [];
 let currentPage = 0;
 const pageSize = 25;
 
@@ -170,19 +171,21 @@ function csvField(value) {
   return '"' + safe.replace(/"/g, '""') + '"';
 }
 
-id("export").addEventListener("click", () => {
+function downloadCsv(noticeRows, filename) {
   const rows = [["Process ID", "Notice ID", "Published UTC", "Tags"],
-    ...visibleNotices.map(row => [row.ocid, row.id, row.time, row.tag.join("; ")])];
+    ...noticeRows.map(row => [row.ocid, row.id, row.time, row.tag.join("; ")])];
   const csv = "\ufeff" + rows.map(row => row.map(csvField).join(",")).join("\r\n") + "\r\n";
   const url = URL.createObjectURL(new Blob([csv], {type: "text/csv;charset=utf-8"}));
   const link = document.createElement("a");
   link.href = url;
-  link.download = "procurement-notices.csv";
+  link.download = filename;
   document.body.append(link);
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-});
+}
+id("export").addEventListener("click", () => downloadCsv(visibleNotices, "procurement-notices.csv"));
+id("export-history").addEventListener("click", () => downloadCsv(visibleHistory, "procurement-history.csv"));
 
 const filterNames = ["from", "to", "tag", "process", "asof"];
 
@@ -240,6 +243,8 @@ function update() {
   const cutoff = id("asof").value;
   const boundary = cutoff ? new Date(cutoff + "Z").getTime() : Infinity;
   const history = notices.filter(row => row.ocid === process && Date.parse(row.time) <= boundary);
+  visibleHistory = history;
+  id("export-history").disabled = history.length === 0;
   id("history-status").textContent = process
     ? fmt.format(history.length) + " releases for the exact process ID at this cutoff."
     : "Enter a process ID to inspect its releases. The history uses the cutoff and exact ID.";

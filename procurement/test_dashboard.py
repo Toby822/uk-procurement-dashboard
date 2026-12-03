@@ -170,3 +170,27 @@ class DashboardTest(unittest.TestCase):
                     expected, = db.execute("SELECT COUNT(*) FROM release WHERE substr(published,1,10) BETWEEN ? AND ?", (first,last)).fetchone()
                 self.assertEqual(page.locator("#release-count").inner_text(), f"{expected:,}")
             browser.close()
+
+    def test_history_csv_respects_exact_process_and_cutoff(self):
+        with sqlite3.connect(DB) as db:
+            process, cutoff = db.execute("SELECT ocid,MIN(published) FROM release GROUP BY ocid HAVING COUNT(*)>1 ORDER BY ocid LIMIT 1").fetchone()
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(
+                executable_path=os.environ.get("CHROMIUM_EXECUTABLE"), args=["--no-sandbox"])
+            page = browser.new_page(accept_downloads=True)
+            page.goto(DASHBOARD.resolve().as_uri())
+            self.assertTrue(page.locator("#export-history").is_disabled())
+            page.locator("#process").fill(process)
+            page.locator("#asof").fill(cutoff[:19])
+            with page.expect_download() as pending:
+                page.locator("#export-history").click()
+            with tempfile.TemporaryDirectory() as root:
+                path = Path(root)/"history.csv"
+                pending.value.save_as(path)
+                with path.open(encoding="utf-8-sig", newline="") as stream:
+                    rows = list(csv.DictReader(stream))
+            self.assertEqual(len(rows), page.locator("#history tr").count())
+            self.assertTrue(rows)
+            self.assertTrue(all(row["Process ID"] == process for row in rows))
+            self.assertTrue(all(row["Published UTC"] <= cutoff.replace("+00:00", "Z") for row in rows))
+            browser.close()
