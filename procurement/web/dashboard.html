@@ -63,6 +63,7 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <label>From <input id="from" type="date"></label>
 <label>To <input id="to" type="date"></label>
 <label>Notice tag <select id="tag"><option value="">All tags</option></select></label>
+<label>Notice ID <input id="notice" type="text" spellcheck="false" placeholder="Find a notice ID"></label>
 <label>Process ID <input id="process" type="text" spellcheck="false" placeholder="e.g. ocds-h6vhtk-029897"></label>
 <button id="latest-week" type="button">Latest 7 sample days</button>
 <button id="latest-month" type="button">Latest 30 sample days</button>
@@ -187,7 +188,7 @@ function downloadCsv(noticeRows, filename) {
 id("export").addEventListener("click", () => downloadCsv(visibleNotices, "procurement-notices.csv"));
 id("export-history").addEventListener("click", () => downloadCsv(visibleHistory, "procurement-history.csv"));
 
-const filterNames = ["from", "to", "tag", "process", "asof"];
+const filterNames = ["from", "to", "tag", "process", "notice", "asof"];
 
 function restoreView() {
   const params = new URLSearchParams(location.hash.slice(1));
@@ -218,10 +219,12 @@ function update() {
   id("to").setAttribute("aria-invalid", invalidRange ? "true" : "false");
   const tag = id("tag").value;
   const process = id("process").value.trim().toLowerCase();
+  const notice = id("notice").value.trim().toLowerCase();
   const filtered = notices.filter(row => {
     const day = row.time.slice(0, 10);
     return !invalidRange && (!first || day >= first) && (!last || day <= last) &&
-      (!tag || row.tag.includes(tag)) && (!process || row.ocid.toLowerCase().includes(process));
+      (!tag || row.tag.includes(tag)) && (!process || row.ocid.toLowerCase().includes(process)) &&
+      (!notice || row.id.toLowerCase().includes(notice));
   });
   visibleNotices = filtered;
   currentPage = 0;
@@ -256,12 +259,12 @@ function update() {
     return tr;
   }));
 }
-for (const name of ["from","to","tag","process","asof"]) {
+for (const name of ["from","to","tag","process","notice","asof"]) {
   id(name).addEventListener("input",update);
   id(name).addEventListener("change",update);
 }
 id("reset").addEventListener("click", () => {
-  for (const name of ["from", "to", "tag", "process", "asof"]) id(name).value = "";
+  for (const name of ["from", "to", "tag", "process", "notice", "asof"]) id(name).value = "";
   update();
 });
 function latestDays(days) {
@@ -281,7 +284,7 @@ id("latest-month").disabled = notices.length === 0;
 id("sample").addEventListener("click", () => {
   const sample = [...counts(notices, row => [row.ocid])].find(([, n]) => n > 1);
   if (!sample) return;
-  for (const name of ["from", "to", "tag", "asof"]) id(name).value = "";
+  for (const name of ["from", "to", "tag", "notice", "asof"]) id(name).value = "";
   id("process").value = sample[0];
   update();
 });

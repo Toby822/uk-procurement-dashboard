@@ -1,6 +1,7 @@
 """Browser checks for the standalone procurement dashboard."""
 from collections import Counter
 import csv
+from datetime import datetime
 import tempfile
 import json
 import os
@@ -192,5 +193,24 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(len(rows), page.locator("#history tr").count())
             self.assertTrue(rows)
             self.assertTrue(all(row["Process ID"] == process for row in rows))
-            self.assertTrue(all(row["Published UTC"] <= cutoff.replace("+00:00", "Z") for row in rows))
+            self.assertTrue(all(datetime.fromisoformat(row["Published UTC"]) <= datetime.fromisoformat(cutoff) for row in rows))
+            browser.close()
+
+    def test_notice_search_is_case_insensitive_and_bookmarked(self):
+        with sqlite3.connect(DB) as db:
+            notice, = db.execute("SELECT id FROM release ORDER BY published,id LIMIT 1").fetchone()
+            expected, = db.execute("SELECT COUNT(*) FROM release WHERE lower(id) LIKE ?", ("%"+notice.lower()+"%",)).fetchone()
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(
+                executable_path=os.environ.get("CHROMIUM_EXECUTABLE"), args=["--no-sandbox"])
+            page = browser.new_page()
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.locator("#notice").fill(notice.upper())
+            self.assertEqual(page.locator("#release-count").inner_text(), f"{expected:,}")
+            self.assertIn("notice=", page.url)
+            page.reload()
+            self.assertEqual(page.locator("#notice").input_value(), notice.upper())
+            page.get_by_role("button", name="Clear filters").click()
+            self.assertEqual(page.locator("#notice").input_value(), "")
+            self.assertEqual(page.locator("#release-count").inner_text(), "1,400")
             browser.close()
