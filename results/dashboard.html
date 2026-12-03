@@ -46,6 +46,7 @@ th,td{text-align:left;padding:8px 5px;border-bottom:1px solid #e4edef}
 <label>Notice tag <select id="tag"><option value="">All tags</option></select></label>
 <label>Process ID <input id="process" type="text" spellcheck="false" placeholder="e.g. ocds-h6vhtk-029897"></label>
 <button id="reset" type="button">Clear filters</button>
+<button id="export" type="button">Export filtered CSV</button>
 </section>
 <div class="summary" aria-live="polite">
 <div><strong id="release-count"></strong><span>Notice releases</span></div>
@@ -104,6 +105,28 @@ function chart(container, pairs, select, display = x => x) {
   container.replaceChildren(...rows);
 }
 
+let visibleNotices = [];
+
+function csvField(value) {
+  const text = String(value);
+  const safe = /^[=+@\-\t\r]/.test(text) ? "\'" + text : text;
+  return '"' + safe.replace(/"/g, '""') + '"';
+}
+
+id("export").addEventListener("click", () => {
+  const rows = [["Process ID", "Notice ID", "Published UTC", "Tags"],
+    ...visibleNotices.map(row => [row.ocid, row.id, row.time, row.tag.join("; ")])];
+  const csv = "\ufeff" + rows.map(row => row.map(csvField).join(",")).join("\r\n") + "\r\n";
+  const url = URL.createObjectURL(new Blob([csv], {type: "text/csv;charset=utf-8"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "procurement-notices.csv";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
 function update() {
   const first = id("from").value;
   const last = id("to").value;
@@ -114,6 +137,8 @@ function update() {
     return (!first || day >= first) && (!last || day <= last) &&
       (!tag || row.tag.includes(tag)) && (!process || row.ocid.toLowerCase().includes(process));
   });
+  visibleNotices = filtered;
+  id("export").disabled = filtered.length === 0;
   const processes = counts(filtered, row => [row.ocid]);
   id("release-count").textContent = fmt.format(filtered.length);
   id("process-count").textContent = fmt.format(processes.size);

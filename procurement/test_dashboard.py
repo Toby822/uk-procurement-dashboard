@@ -1,5 +1,7 @@
 """Browser checks for the standalone procurement dashboard."""
 from collections import Counter
+import csv
+import tempfile
 import json
 import os
 from pathlib import Path
@@ -63,4 +65,33 @@ class DashboardTest(unittest.TestCase):
             page.set_viewport_size({"width": 1440, "height": 900})
             self.assertEqual(page.evaluate("document.documentElement.scrollWidth"), 1440)
             self.assertEqual(errors, [])
+            browser.close()
+
+    def test_csv_export_matches_visible_notices(self):
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(
+                executable_path=os.environ.get("CHROMIUM_EXECUTABLE"), args=["--no-sandbox"])
+            page = browser.new_page(accept_downloads=True, viewport={"width": 390, "height": 844})
+            page.goto(DASHBOARD.resolve().as_uri())
+            with tempfile.TemporaryDirectory() as root:
+                def download_rows():
+                    with page.expect_download() as pending:
+                        page.get_by_role("button", name="Export filtered CSV").click()
+                    path = Path(root) / "export.csv"
+                    pending.value.save_as(path)
+                    with path.open(encoding="utf-8-sig", newline="") as stream:
+                        return list(csv.reader(stream))
+                rows = download_rows()
+                self.assertEqual(rows[0], ["Process ID", "Notice ID", "Published UTC", "Tags"])
+                self.assertEqual(len(rows) - 1, int(page.locator("#release-count").inner_text().replace(",", "")))
+                process = rows[1][0]
+                page.locator("#process").fill(process)
+                selected = download_rows()[1:]
+                self.assertTrue(selected)
+                self.assertTrue(all(row[0] == process for row in selected))
+                self.assertEqual(len(selected), int(page.locator("#release-count").inner_text().replace(",", "")))
+                page.locator("#process").fill("no-such-process")
+                self.assertTrue(page.locator("#export").is_disabled())
+                self.assertEqual(page.evaluate('csvField(\'a,"b"\')'), '"a,""b"""')
+                self.assertEqual(page.evaluate('csvField("=1+1")'), '"\'=1+1"')
             browser.close()
