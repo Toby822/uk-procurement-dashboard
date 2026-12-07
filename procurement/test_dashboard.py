@@ -263,3 +263,18 @@ class DashboardTest(unittest.TestCase):
             page.locator("#notice").fill("no-such-notice")
             self.assertEqual(page.locator("#release-count").inner_text(), "0")
             browser.close()
+
+    def test_page_size_and_boundary_navigation(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(args=["--no-sandbox"])
+            page = browser.new_page(viewport={"width":390,"height":844})
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.locator("#page-size").select_option("100")
+            self.assertEqual(page.locator("#notices tr").count(),100)
+            page.locator("#last-page").click()
+            self.assertTrue(page.locator("#next").is_disabled())
+            self.assertTrue(page.locator("#page-status").inner_text().startswith("1,301"))
+            page.locator("#first-page").click()
+            self.assertTrue(page.locator("#previous").is_disabled())
+            self.assertEqual(page.evaluate("document.documentElement.scrollWidth"),390)
+            browser.close()

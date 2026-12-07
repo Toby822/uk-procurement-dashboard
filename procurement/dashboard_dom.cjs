@@ -23,3 +23,8 @@ get('activity').value='repeat';run('update()');assert.equal(run('new Set(visible
 assert(run('visibleNotices.every(r=>visibleNotices.filter(x=>x.ocid===r.ocid).length>1)'));
 assert(location.hash.includes('activity=repeat'));get('reset').click();
 console.log('Repeated-process discovery uses the selected matching population.');
+
+get('page-size').value='100';run('update()');assert.equal(get('notices').children.length,100);
+get('last-page').click();assert.equal(get('page-status').textContent,'1,301–1,400 of 1,400 notices');assert.equal(get('next').disabled,true);
+get('first-page').click();assert.equal(get('previous').disabled,true);get('reset').click();assert.equal(get('notices').children.length,25);
+console.log('Page sizes, first/last navigation and reset passed.');

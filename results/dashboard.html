@@ -87,7 +87,7 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <section class="panel">
 <h2>Matching notices</h2>
 <div class="table-scroll"><table aria-label="Matching notices"><thead><tr><th>Published UTC</th><th>Process ID</th><th>Notice ID</th><th>Tags</th></tr></thead><tbody id="notices"></tbody></table></div>
-<nav class="pagination" aria-label="Notice pages"><button id="previous" type="button">Previous</button><span id="page-status" role="status"></span><button id="next" type="button">Next</button></nav>
+<nav class="pagination" aria-label="Notice pages"><label>Notices per page<select id="page-size"><option value="">25</option><option value="50">50</option><option value="100">100</option></select></label><button id="first-page" type="button">First page</button><button id="previous" type="button">Previous</button><span id="page-status" role="status"></span><button id="next" type="button">Next</button><button id="last-page" type="button">Last page</button></nav>
 </section>
 <section class="panel" style="margin-top:16px">
 <h2>Publication history</h2>
@@ -139,11 +139,11 @@ function chart(container, pairs, select, display = x => x) {
 let visibleNotices = [];
 let visibleHistory = [];
 let currentPage = 0;
-const pageSize = 25;
+const pageSize = () => Number(id("page-size").value) || 25;
 
 function renderNotices() {
-  const start = currentPage * pageSize;
-  const page = visibleNotices.slice(start, start + pageSize);
+  const start = currentPage * pageSize();
+  const page = visibleNotices.slice(start, start + pageSize());
   id("notices").replaceChildren(...page.map(row => {
     const tr = document.createElement("tr");
     for (const value of [row.time.replace("T", " ").slice(0, 19), row.ocid, row.id, row.tag.join(", ")]) {
@@ -162,12 +162,17 @@ function renderNotices() {
   id("page-status").textContent = page.length
     ? `${fmt.format(start + 1)}–${fmt.format(start + page.length)} of ${fmt.format(visibleNotices.length)} notices`
     : "No matching notices";
+  id("first-page").disabled = currentPage === 0;
+  id("last-page").disabled = start + pageSize() >= visibleNotices.length;
   id("previous").disabled = currentPage === 0;
-  id("next").disabled = start + pageSize >= visibleNotices.length;
+  id("next").disabled = start + pageSize() >= visibleNotices.length;
 }
 
 id("previous").addEventListener("click", () => { if (currentPage > 0) { currentPage--; renderNotices(); } });
-id("next").addEventListener("click", () => { if ((currentPage + 1) * pageSize < visibleNotices.length) { currentPage++; renderNotices(); } });
+id("next").addEventListener("click", () => { if ((currentPage + 1) * pageSize() < visibleNotices.length) { currentPage++; renderNotices(); } });
+
+id("first-page").addEventListener("click", () => { currentPage = 0; renderNotices(); });
+id("last-page").addEventListener("click", () => { currentPage = Math.max(0, Math.ceil(visibleNotices.length / pageSize()) - 1); renderNotices(); });
 
 function csvField(value) {
   const text = String(value);
@@ -191,7 +196,7 @@ function downloadCsv(noticeRows, filename) {
 id("export").addEventListener("click", () => downloadCsv(visibleNotices, "procurement-notices.csv"));
 id("export-history").addEventListener("click", () => downloadCsv(visibleHistory, "procurement-history.csv"));
 
-const filterNames = ["from", "to", "tag", "process", "notice", "sort", "process-match", "activity", "asof"];
+const filterNames = ["from", "to", "tag", "process", "notice", "sort", "process-match", "activity", "page-size", "asof"];
 
 function restoreView() {
   const params = new URLSearchParams(location.hash.slice(1));
@@ -271,12 +276,12 @@ function update() {
     return tr;
   }));
 }
-for (const name of ["from","to","tag","process","notice","sort","process-match","activity","asof"]) {
+for (const name of ["from","to","tag","process","notice","sort","process-match","activity","page-size","asof"]) {
   id(name).addEventListener("input",update);
   id(name).addEventListener("change",update);
 }
 id("reset").addEventListener("click", () => {
-  for (const name of ["from", "to", "tag", "process", "notice", "sort", "process-match", "activity", "asof"]) id(name).value = "";
+  for (const name of ["from", "to", "tag", "process", "notice", "sort", "process-match", "activity", "page-size", "asof"]) id(name).value = "";
   update();
 });
 function latestDays(days) {
