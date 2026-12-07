@@ -34,3 +34,7 @@ assert.deepEqual(Array.from(run('dateBucket("2024-02-29","month")')),['2024-02-0
 get('date-group').value='month';run('update()');assert.equal(get('dates').children.reduce((n,r)=>n+Number(r.children[2].textContent.replaceAll(',','')),0),1400);
 get('dates').children[0].children[0].click();assert(get('to').value>=get('from').value);get('reset').click();
 console.log('UTC week/month aggregation preserves totals and drills into complete periods.');
+
+get('sample').click();const fullHistory=run('visibleHistory.length');get('history').children[0].children[0].children[0].click();assert(run('visibleHistory.length')<=fullHistory);assert(get('asof').value);
+get('clear-cutoff').click();assert.equal(run('visibleHistory.length'),fullHistory);assert.equal(get('clear-cutoff').disabled,true);get('reset').click();
+console.log('History publication timestamps set inclusive cutoffs and restore cached history.');

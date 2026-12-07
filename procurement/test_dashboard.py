@@ -291,3 +291,17 @@ class DashboardTest(unittest.TestCase):
             page.reload()
             self.assertEqual(page.locator("#date-group").input_value(),"month")
             browser.close()
+
+    def test_history_time_sets_and_clears_cutoff(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(args=["--no-sandbox"])
+            page = browser.new_page()
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.locator("#sample").click()
+            total = page.locator("#history tr").count()
+            page.locator("#history button").first.click()
+            self.assertTrue(page.locator("#asof").input_value())
+            self.assertLessEqual(page.locator("#history tr").count(),total)
+            page.locator("#clear-cutoff").click()
+            self.assertEqual(page.locator("#history tr").count(),total)
+            browser.close()

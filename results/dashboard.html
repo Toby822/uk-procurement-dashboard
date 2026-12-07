@@ -91,7 +91,8 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 </section>
 <section class="panel" style="margin-top:16px">
 <h2>Publication history</h2>
-<div class="history-controls"><label>As of (UTC) <input id="asof" type="datetime-local" step="1"></label><button id="sample" type="button">Load a sample process</button><button id="export-history" type="button">Export history CSV</button></div>
+<div class="history-controls"><label>As of (UTC) <input id="asof" type="datetime-local" step="1"></label><button id="sample" type="button">Load a sample process</button><button id="clear-cutoff" type="button">Show all cached history</button><button id="export-history" type="button">Export history CSV</button></div>
+<p class="small">Select a publication time below to include releases up to that instant. History covers only cached releases.</p>
 <p id="history-status" class="small" aria-live="polite"></p>
 <table aria-label="Publication history"><thead><tr><th>Published UTC</th><th>Notice ID</th><th>Tags</th></tr></thead><tbody id="history"></tbody></table>
 </section>
@@ -277,6 +278,7 @@ function update() {
   const boundary = cutoff ? new Date(cutoff + "Z").getTime() : Infinity;
   const history = notices.filter(row => row.ocid === process && Date.parse(row.time) <= boundary);
   visibleHistory = history;
+  id("clear-cutoff").disabled = !cutoff;
   id("export-history").disabled = history.length === 0;
   id("history-status").textContent = process
     ? fmt.format(history.length) + " releases for the exact process ID at this cutoff."
@@ -284,7 +286,13 @@ function update() {
   id("history").replaceChildren(...history.map(row => {
     const tr = document.createElement("tr");
     for (const value of [row.time.replace("T"," ").slice(0,19), row.id, row.tag.join(", ")]) {
-      const td = document.createElement("td"); td.textContent = value; tr.append(td);
+      const td = document.createElement("td");
+      if (tr.children.length === 0) {
+        const button = document.createElement("button"); button.className = "process-link";
+        button.textContent = value; button.setAttribute("aria-label", "Set history cutoff to " + row.time);
+        button.addEventListener("click", () => { id("asof").value = row.time.slice(0,-1); update(); }); td.append(button);
+      } else td.textContent = value;
+      tr.append(td);
     }
     return tr;
   }));
@@ -310,6 +318,8 @@ id("latest-week").addEventListener("click", () => latestDays(7));
 id("latest-month").addEventListener("click", () => latestDays(30));
 id("latest-week").disabled = notices.length === 0;
 id("latest-month").disabled = notices.length === 0;
+
+id("clear-cutoff").addEventListener("click", () => { id("asof").value = ""; update(); });
 
 id("sample").addEventListener("click", () => {
   const sample = [...counts(notices, row => [row.ocid])].find(([, n]) => n > 1);
