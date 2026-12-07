@@ -92,9 +92,9 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <section class="panel" style="margin-top:16px">
 <h2>Publication history</h2>
 <div class="history-controls"><label>As of (UTC) <input id="asof" type="datetime-local" step="1"></label><button id="sample" type="button">Load a sample process</button><button id="clear-cutoff" type="button">Show all cached history</button><button id="export-history" type="button">Export history CSV</button></div>
-<p class="small">Select a publication time below to include releases up to that instant. History covers only cached releases.</p>
+<p class="small">Select a publication time below to include releases up to that instant. History covers only cached releases. Gaps use consecutive cached publications, rounded to two decimal hours, and do not imply continuous coverage.</p>
 <p id="history-status" class="small" aria-live="polite"></p>
-<table aria-label="Publication history"><thead><tr><th>Published UTC</th><th>Notice ID</th><th>Tags</th></tr></thead><tbody id="history"></tbody></table>
+<table aria-label="Publication history"><thead><tr><th>Published UTC</th><th>Notice ID</th><th>Tags</th><th>Hours since previous cached release</th></tr></thead><tbody id="history"></tbody></table>
 </section>
 </main>
 <script>
@@ -283,7 +283,7 @@ function update() {
   id("history-status").textContent = process
     ? fmt.format(history.length) + " releases for the exact process ID at this cutoff."
     : "Enter a process ID to inspect its releases. The history uses the cutoff and exact ID.";
-  id("history").replaceChildren(...history.map(row => {
+  id("history").replaceChildren(...history.map((row, index) => {
     const tr = document.createElement("tr");
     for (const value of [row.time.replace("T"," ").slice(0,19), row.id, row.tag.join(", ")]) {
       const td = document.createElement("td");
@@ -294,6 +294,9 @@ function update() {
       } else td.textContent = value;
       tr.append(td);
     }
+    const gap = document.createElement("td");
+    gap.textContent = index === 0 ? "—" : ((Date.parse(row.time) - Date.parse(history[index-1].time)) / 3600000).toFixed(2);
+    tr.append(gap);
     return tr;
   }));
 }

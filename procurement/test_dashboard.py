@@ -305,3 +305,17 @@ class DashboardTest(unittest.TestCase):
             page.locator("#clear-cutoff").click()
             self.assertEqual(page.locator("#history tr").count(),total)
             browser.close()
+
+    def test_observed_history_gaps(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(args=["--no-sandbox"])
+            page = browser.new_page()
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.locator("#sample").click()
+            rows = page.locator("#history tr")
+            self.assertEqual(rows.first.locator("td").last.inner_text(),"—")
+            first = rows.nth(0).locator("td").first.inner_text()
+            second = rows.nth(1).locator("td").first.inner_text()
+            hours = (datetime.fromisoformat(second)-datetime.fromisoformat(first)).total_seconds()/3600
+            self.assertAlmostEqual(float(rows.nth(1).locator("td").last.inner_text()),hours,places=2)
+            browser.close()
