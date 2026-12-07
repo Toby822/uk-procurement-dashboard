@@ -44,3 +44,9 @@ assert.equal(get('history').children.length,run('visibleHistory.length'));
 assert(get('history').children.slice(1).every(row=>Number(row.children[3].textContent)>=0));
 get('history').children[0].children[0].children[0].click();assert.equal(get('history').children[0].children[3].textContent,'—');get('reset').click();
 console.log('Cached-history gaps stay non-negative and respect the selected cutoff.');
+
+get('tag').value='tender';run('update()');get('export-analysis').click();const analysis=JSON.parse(downloaded.parts.join(''));
+assert.equal(analysis.schema_version,1);assert.equal(analysis.sample.bundled_releases,1400);assert.equal(analysis.filters.tag,'tender');
+assert.equal(analysis.matching_notices.length,run('visibleNotices.length'));assert(analysis.matching_notices.every(r=>r.tag.includes('tender')&&!('time' in r)));
+get('notice').value='no-such-notice';run('update()');assert.equal(get('export-analysis').disabled,true);get('reset').click();
+console.log('Analysis JSON preserves source records, matching order and filter context.');

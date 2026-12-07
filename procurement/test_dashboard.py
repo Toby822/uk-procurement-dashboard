@@ -319,3 +319,20 @@ class DashboardTest(unittest.TestCase):
             hours = (datetime.fromisoformat(second)-datetime.fromisoformat(first)).total_seconds()/3600
             self.assertAlmostEqual(float(rows.nth(1).locator("td").last.inner_text()),hours,places=2)
             browser.close()
+
+    def test_analysis_json_preserves_filter_context(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(args=["--no-sandbox"])
+            page = browser.new_page(accept_downloads=True)
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.locator("#tag").select_option("tender")
+            with page.expect_download() as pending:
+                page.locator("#export-analysis").click()
+            with tempfile.TemporaryDirectory() as root:
+                path = Path(root)/"analysis.json"
+                pending.value.save_as(path)
+                payload = json.loads(path.read_text())
+            self.assertEqual(payload["filters"]["tag"],"tender")
+            self.assertEqual(len(payload["matching_notices"]),int(page.locator("#release-count").inner_text().replace(",","")))
+            self.assertTrue(all("tender" in row["tag"] for row in payload["matching_notices"]))
+            browser.close()

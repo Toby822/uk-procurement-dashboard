@@ -72,6 +72,7 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <button id="latest-month" type="button">Latest 30 sample days</button>
 <button id="reset" type="button">Clear filters</button>
 <button id="export" type="button">Export filtered CSV</button>
+<button id="export-analysis" type="button">Export analysis JSON</button>
 </section>
 <div class="summary" aria-live="polite">
 <div><strong id="release-count"></strong><span>Notice releases</span></div>
@@ -199,6 +200,18 @@ id("export-history").addEventListener("click", () => downloadCsv(visibleHistory,
 
 const filterNames = ["from", "to", "tag", "process", "notice", "sort", "process-match", "activity", "page-size", "date-group", "asof"];
 
+id("export-analysis").addEventListener("click", () => {
+  const payload = {
+    schema_version: 1,
+    sample: {description: "Bounded cached Find a Tender metadata sample, not the whole UK market", bundled_releases: notices.length},
+    filters: Object.fromEntries(filterNames.map(name => [name,id(name).value])),
+    matching_notices: visibleNotices.map(({time,...row}) => row)
+  };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(payload,null,2) + "\n"], {type:"application/json"}));
+  const link = document.createElement("a"); link.href = url; link.download = "procurement-analysis.json";
+  document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url),1000);
+});
+
 function restoreView() {
   const params = new URLSearchParams(location.hash.slice(1));
   for (const name of filterNames) id(name).value = params.get(name) || "";
@@ -259,6 +272,7 @@ function update() {
   currentPage = 0;
   renderNotices();
   id("export").disabled = filtered.length === 0;
+  id("export-analysis").disabled = filtered.length === 0;
   const processes = counts(filtered, row => [row.ocid]);
   id("release-count").textContent = fmt.format(filtered.length);
   id("process-count").textContent = fmt.format(processes.size);
