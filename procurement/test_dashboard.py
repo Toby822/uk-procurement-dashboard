@@ -250,3 +250,16 @@ class DashboardTest(unittest.TestCase):
             page.locator("#process").fill(process[:-1])
             self.assertEqual(page.locator("#release-count").inner_text(), "0")
             browser.close()
+
+    def test_multiple_matching_notices(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(args=["--no-sandbox"])
+            page = browser.new_page()
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.locator("#activity").select_option("repeat")
+            self.assertEqual(page.locator("#process-count").inner_text(), "76")
+            page.reload()
+            self.assertEqual(page.locator("#activity").input_value(), "repeat")
+            page.locator("#notice").fill("no-such-notice")
+            self.assertEqual(page.locator("#release-count").inner_text(), "0")
+            browser.close()

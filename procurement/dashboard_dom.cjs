@@ -18,3 +18,8 @@ assert(run('visibleNotices.length')>0);assert(run('visibleNotices.every(r=>r.oci
 get('process').value=process.slice(0,-1);run('update()');assert.equal(get('release-count').textContent,'0');
 get('reset').click();assert.equal(get('release-count').textContent,'1,400');
 console.log('Exact process matching, case handling and reset passed.');
+
+get('activity').value='repeat';run('update()');assert.equal(run('new Set(visibleNotices.map(r=>r.ocid)).size'),76);
+assert(run('visibleNotices.every(r=>visibleNotices.filter(x=>x.ocid===r.ocid).length>1)'));
+assert(location.hash.includes('activity=repeat'));get('reset').click();
+console.log('Repeated-process discovery uses the selected matching population.');

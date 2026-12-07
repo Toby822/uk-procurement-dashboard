@@ -63,6 +63,7 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <label>From <input id="from" type="date"></label>
 <label>To <input id="to" type="date"></label>
 <label>Sort notices <select id="sort"><option value="">Oldest first</option><option value="latest">Newest first</option><option value="process">Process ID</option></select></label>
+<label>Process activity <select id="activity"><option value="">All processes</option><option value="repeat">Multiple matching notices</option></select></label>
 <label>Notice tag <select id="tag"><option value="">All tags</option></select></label>
 <label>Notice ID <input id="notice" type="text" spellcheck="false" placeholder="Find a notice ID"></label>
 <label>Process matching <select id="process-match"><option value="">Contains</option><option value="exact">Exact ID</option></select></label>
@@ -190,7 +191,7 @@ function downloadCsv(noticeRows, filename) {
 id("export").addEventListener("click", () => downloadCsv(visibleNotices, "procurement-notices.csv"));
 id("export-history").addEventListener("click", () => downloadCsv(visibleHistory, "procurement-history.csv"));
 
-const filterNames = ["from", "to", "tag", "process", "notice", "sort", "process-match", "asof"];
+const filterNames = ["from", "to", "tag", "process", "notice", "sort", "process-match", "activity", "asof"];
 
 function restoreView() {
   const params = new URLSearchParams(location.hash.slice(1));
@@ -222,12 +223,16 @@ function update() {
   const tag = id("tag").value;
   const process = id("process").value.trim().toLowerCase();
   const notice = id("notice").value.trim().toLowerCase();
-  const filtered = notices.filter(row => {
+  let filtered = notices.filter(row => {
     const day = row.time.slice(0, 10);
     return !invalidRange && (!first || day >= first) && (!last || day <= last) &&
       (!tag || row.tag.includes(tag)) && (!process || (id("process-match").value === "exact" ? row.ocid.toLowerCase() === process : row.ocid.toLowerCase().includes(process))) &&
       (!notice || row.id.toLowerCase().includes(notice));
   });
+  if (id("activity").value === "repeat") {
+    const totals = counts(filtered, row => [row.ocid]);
+    filtered = filtered.filter(row => totals.get(row.ocid) > 1);
+  }
   const sort = id("sort").value;
   visibleNotices = filtered.slice().sort((a, b) => {
     if (sort === "latest") return b.time.localeCompare(a.time) || a.id.localeCompare(b.id) || a.ocid.localeCompare(b.ocid);
@@ -266,12 +271,12 @@ function update() {
     return tr;
   }));
 }
-for (const name of ["from","to","tag","process","notice","sort","process-match","asof"]) {
+for (const name of ["from","to","tag","process","notice","sort","process-match","activity","asof"]) {
   id(name).addEventListener("input",update);
   id(name).addEventListener("change",update);
 }
 id("reset").addEventListener("click", () => {
-  for (const name of ["from", "to", "tag", "process", "notice", "sort", "process-match", "asof"]) id(name).value = "";
+  for (const name of ["from", "to", "tag", "process", "notice", "sort", "process-match", "activity", "asof"]) id(name).value = "";
   update();
 });
 function latestDays(days) {
