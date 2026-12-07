@@ -234,3 +234,19 @@ class DashboardTest(unittest.TestCase):
             ids = page.locator("#notices button").all_text_contents()
             self.assertEqual(ids, sorted(ids))
             browser.close()
+
+
+    def test_exact_process_matching(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(args=["--no-sandbox"])
+            page = browser.new_page()
+            page.goto(DASHBOARD.resolve().as_uri())
+            process = page.locator("#notices button").first.inner_text()
+            page.locator("#process").fill(process.upper())
+            page.locator("#process-match").select_option("exact")
+            self.assertGreater(page.locator("#notices tr").count(), 0)
+            page.reload()
+            self.assertEqual(page.locator("#process-match").input_value(), "exact")
+            page.locator("#process").fill(process[:-1])
+            self.assertEqual(page.locator("#release-count").inner_text(), "0")
+            browser.close()

@@ -65,6 +65,7 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <label>Sort notices <select id="sort"><option value="">Oldest first</option><option value="latest">Newest first</option><option value="process">Process ID</option></select></label>
 <label>Notice tag <select id="tag"><option value="">All tags</option></select></label>
 <label>Notice ID <input id="notice" type="text" spellcheck="false" placeholder="Find a notice ID"></label>
+<label>Process matching <select id="process-match"><option value="">Contains</option><option value="exact">Exact ID</option></select></label>
 <label>Process ID <input id="process" type="text" spellcheck="false" placeholder="e.g. ocds-h6vhtk-029897"></label>
 <button id="latest-week" type="button">Latest 7 sample days</button>
 <button id="latest-month" type="button">Latest 30 sample days</button>
@@ -189,7 +190,7 @@ function downloadCsv(noticeRows, filename) {
 id("export").addEventListener("click", () => downloadCsv(visibleNotices, "procurement-notices.csv"));
 id("export-history").addEventListener("click", () => downloadCsv(visibleHistory, "procurement-history.csv"));
 
-const filterNames = ["from", "to", "tag", "process", "notice", "sort", "asof"];
+const filterNames = ["from", "to", "tag", "process", "notice", "sort", "process-match", "asof"];
 
 function restoreView() {
   const params = new URLSearchParams(location.hash.slice(1));
@@ -224,7 +225,7 @@ function update() {
   const filtered = notices.filter(row => {
     const day = row.time.slice(0, 10);
     return !invalidRange && (!first || day >= first) && (!last || day <= last) &&
-      (!tag || row.tag.includes(tag)) && (!process || row.ocid.toLowerCase().includes(process)) &&
+      (!tag || row.tag.includes(tag)) && (!process || (id("process-match").value === "exact" ? row.ocid.toLowerCase() === process : row.ocid.toLowerCase().includes(process))) &&
       (!notice || row.id.toLowerCase().includes(notice));
   });
   const sort = id("sort").value;
@@ -265,12 +266,12 @@ function update() {
     return tr;
   }));
 }
-for (const name of ["from","to","tag","process","notice","sort","asof"]) {
+for (const name of ["from","to","tag","process","notice","sort","process-match","asof"]) {
   id(name).addEventListener("input",update);
   id(name).addEventListener("change",update);
 }
 id("reset").addEventListener("click", () => {
-  for (const name of ["from", "to", "tag", "process", "notice", "sort", "asof"]) id(name).value = "";
+  for (const name of ["from", "to", "tag", "process", "notice", "sort", "process-match", "asof"]) id(name).value = "";
   update();
 });
 function latestDays(days) {
@@ -298,4 +299,5 @@ update();
 </script>
 </body>
 </html>
+
 

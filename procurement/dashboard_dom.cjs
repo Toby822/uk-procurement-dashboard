@@ -1,0 +1,20 @@
+// Execute the bundled dashboard JavaScript with a minimal DOM. Real-browser checks run separately.
+const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
+class Element {
+ constructor(){this.value='';this.children=[];this.handlers={};this.style={};this.attributes={};}
+ append(...items){this.children.push(...items);} replaceChildren(...items){this.children=items;}
+ setAttribute(k,v){this.attributes[k]=String(v);} setCustomValidity(v){this.validityMessage=v;}
+ addEventListener(k,v){this.handlers[k]=v;} add(o){this.children.push(o);} click(){this.handlers.click?.();} remove(){}
+}
+const html=fs.readFileSync('results/dashboard.html','utf8'),elements=new Map();
+for(const [,name] of html.matchAll(/id="([^"]+)"/g))elements.set(name,new Element());
+const location={hash:'',pathname:'/dashboard.html',search:''};let downloaded;
+const context={console,Intl,Date,URLSearchParams,location,history:{replaceState(a,b,url){location.hash=url.includes('#')?'#'+url.split('#')[1]:'';}},window:{addEventListener(){}},Option:function(text,value){this.text=text;this.value=value;},Blob:class{constructor(parts){this.parts=parts;}},URL:{createObjectURL(b){downloaded=b;return 'blob:test';},revokeObjectURL(){}},setTimeout(){},document:{body:new Element(),getElementById(name){assert(elements.has(name),name);return elements.get(name);},createElement(){return new Element();}}};
+vm.createContext(context);vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],context);
+const run=s=>vm.runInContext(s,context),get=name=>elements.get(name);
+assert.equal(get('release-count').textContent,'1,400');
+const process=run('notices[0].ocid');get('process').value=process.toUpperCase();get('process-match').value='exact';run('update()');
+assert(run('visibleNotices.length')>0);assert(run('visibleNotices.every(r=>r.ocid.toLowerCase()===id("process").value.toLowerCase())'));
+get('process').value=process.slice(0,-1);run('update()');assert.equal(get('release-count').textContent,'0');
+get('reset').click();assert.equal(get('release-count').textContent,'1,400');
+console.log('Exact process matching, case handling and reset passed.');
