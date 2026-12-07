@@ -81,7 +81,7 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <p class="small">Filters are saved in this page’s address. Bookmark the page to keep a view.</p>
 <p id="status" class="small" role="status"></p>
 <div class="grid">
-<section class="panel"><h2>Notices by publication date</h2><div class="chart" id="dates"></div></section>
+<section class="panel"><h2>Notices by publication date</h2><label>Group dates<select id="date-group"><option value="">Daily</option><option value="week">Weekly, Monday start</option><option value="month">Monthly</option></select></label><div class="chart" id="dates"></div></section>
 <section class="panel"><h2>Notice tags</h2><p class="small">One notice can carry multiple tags.</p><div class="chart" id="tags"></div></section>
 </div>
 <section class="panel">
@@ -196,7 +196,7 @@ function downloadCsv(noticeRows, filename) {
 id("export").addEventListener("click", () => downloadCsv(visibleNotices, "procurement-notices.csv"));
 id("export-history").addEventListener("click", () => downloadCsv(visibleHistory, "procurement-history.csv"));
 
-const filterNames = ["from", "to", "tag", "process", "notice", "sort", "process-match", "activity", "page-size", "asof"];
+const filterNames = ["from", "to", "tag", "process", "notice", "sort", "process-match", "activity", "page-size", "date-group", "asof"];
 
 function restoreView() {
   const params = new URLSearchParams(location.hash.slice(1));
@@ -216,6 +216,17 @@ function saveView() {
 
 window.addEventListener("hashchange", () => { restoreView(); update(); });
 restoreView();
+
+function dateBucket(day, group) {
+  const first = new Date(day + "T00:00:00Z"), last = new Date(first);
+  if (group === "week") {
+    first.setUTCDate(first.getUTCDate() - (first.getUTCDay() + 6) % 7);
+    last.setTime(first.getTime()); last.setUTCDate(last.getUTCDate() + 6);
+  } else if (group === "month") {
+    first.setUTCDate(1); last.setUTCMonth(last.getUTCMonth() + 1,0);
+  }
+  return [first.toISOString().slice(0,10),last.toISOString().slice(0,10)];
+}
 
 function update() {
   saveView();
@@ -254,9 +265,11 @@ function update() {
   id("status").textContent = invalidRange
     ? "The start date is after the end date. Adjust the dates to see results."
     : filtered.length ? "" : "No notices match these filters.";
-  chart(id("dates"), [...counts(filtered, row => [row.time.slice(0, 10)])], day => {
-    id("from").value = day; id("to").value = day; update();
-  });
+  const dateGroup = id("date-group").value;
+  chart(id("dates"), [...counts(filtered, row => [dateBucket(row.time.slice(0,10), dateGroup)[0]])], day => {
+    const [first,last] = dateBucket(day,dateGroup);
+    id("from").value = first; id("to").value = last; update();
+  }, day => { const [first,last] = dateBucket(day,dateGroup); return first === last ? first : `${first} to ${last}`; });
   chart(id("tags"), [...counts(filtered, row => row.tag)].sort((a,b) => b[1]-a[1]), value => {
     id("tag").value = value; update();
   }, tagLabel);
@@ -276,12 +289,12 @@ function update() {
     return tr;
   }));
 }
-for (const name of ["from","to","tag","process","notice","sort","process-match","activity","page-size","asof"]) {
+for (const name of ["from","to","tag","process","notice","sort","process-match","activity","page-size","date-group","asof"]) {
   id(name).addEventListener("input",update);
   id(name).addEventListener("change",update);
 }
 id("reset").addEventListener("click", () => {
-  for (const name of ["from", "to", "tag", "process", "notice", "sort", "process-match", "activity", "page-size", "asof"]) id(name).value = "";
+  for (const name of ["from", "to", "tag", "process", "notice", "sort", "process-match", "activity", "page-size", "date-group", "asof"]) id(name).value = "";
   update();
 });
 function latestDays(days) {

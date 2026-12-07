@@ -28,3 +28,9 @@ get('page-size').value='100';run('update()');assert.equal(get('notices').childre
 get('last-page').click();assert.equal(get('page-status').textContent,'1,301–1,400 of 1,400 notices');assert.equal(get('next').disabled,true);
 get('first-page').click();assert.equal(get('previous').disabled,true);get('reset').click();assert.equal(get('notices').children.length,25);
 console.log('Page sizes, first/last navigation and reset passed.');
+
+assert.deepEqual(Array.from(run('dateBucket("2025-07-06","week")')),['2025-06-30','2025-07-06']);
+assert.deepEqual(Array.from(run('dateBucket("2024-02-29","month")')),['2024-02-01','2024-02-29']);
+get('date-group').value='month';run('update()');assert.equal(get('dates').children.reduce((n,r)=>n+Number(r.children[2].textContent.replaceAll(',','')),0),1400);
+get('dates').children[0].children[0].click();assert(get('to').value>=get('from').value);get('reset').click();
+console.log('UTC week/month aggregation preserves totals and drills into complete periods.');

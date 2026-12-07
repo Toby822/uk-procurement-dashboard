@@ -278,3 +278,16 @@ class DashboardTest(unittest.TestCase):
             self.assertTrue(page.locator("#previous").is_disabled())
             self.assertEqual(page.evaluate("document.documentElement.scrollWidth"),390)
             browser.close()
+
+    def test_monthly_chart_drilldown(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(args=["--no-sandbox"])
+            page = browser.new_page()
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.locator("#date-group").select_option("month")
+            page.locator("#dates button").first.click()
+            self.assertTrue(page.locator("#from").input_value().endswith("-01"))
+            self.assertGreater(page.locator("#notices tr").count(),0)
+            page.reload()
+            self.assertEqual(page.locator("#date-group").input_value(),"month")
+            browser.close()
