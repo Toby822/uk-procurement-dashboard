@@ -336,3 +336,20 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(len(payload["matching_notices"]),int(page.locator("#release-count").inner_text().replace(",","")))
             self.assertTrue(all("tender" in row["tag"] for row in payload["matching_notices"]))
             browser.close()
+
+    def test_matching_scope_obeys_inclusive_history_cutoff(self):
+        with sqlite3.connect(DB) as db:
+            cutoff, = db.execute("SELECT MIN(published) FROM release").fetchone()
+            count, = db.execute("SELECT COUNT(*) FROM release WHERE published<=?",(cutoff,)).fetchone()
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(args=["--no-sandbox"])
+            page = browser.new_page()
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.locator("#scope").select_option("cutoff")
+            self.assertTrue(page.locator("#export").is_disabled())
+            page.locator("#asof").fill(cutoff[:19])
+            self.assertEqual(page.locator("#release-count").inner_text(),f"{count:,}")
+            page.reload()
+            self.assertEqual(page.locator("#scope").input_value(),"cutoff")
+            self.assertEqual(page.locator("#release-count").inner_text(),f"{count:,}")
+            browser.close()

@@ -60,6 +60,7 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <p>Explore published notices in a 14-page sample from the UK <a href="https://www.find-tender.service.gov.uk/">Find a Tender</a> API. Dates use UTC.</p>
 </header>
 <section class="filters" aria-label="Filters">
+<label>Publication scope<select id="scope"><option value="">All cached publication times</option><option value="cutoff">At history cutoff</option></select></label>
 <label>From <input id="from" type="date"></label>
 <label>To <input id="to" type="date"></label>
 <label>Sort notices <select id="sort"><option value="">Oldest first</option><option value="latest">Newest first</option><option value="process">Process ID</option></select></label>
@@ -198,7 +199,7 @@ function downloadCsv(noticeRows, filename) {
 id("export").addEventListener("click", () => downloadCsv(visibleNotices, "procurement-notices.csv"));
 id("export-history").addEventListener("click", () => downloadCsv(visibleHistory, "procurement-history.csv"));
 
-const filterNames = ["from", "to", "tag", "process", "notice", "sort", "process-match", "activity", "page-size", "date-group", "asof"];
+const filterNames = ["from", "to", "tag", "process", "notice", "sort", "process-match", "activity", "page-size", "date-group", "scope", "asof"];
 
 id("export-analysis").addEventListener("click", () => {
   const payload = {
@@ -253,9 +254,13 @@ function update() {
   const tag = id("tag").value;
   const process = id("process").value.trim().toLowerCase();
   const notice = id("notice").value.trim().toLowerCase();
+  const cutoff = id("asof").value;
+  const boundary = cutoff ? new Date(cutoff + "Z").getTime() : Infinity;
+  const historical = id("scope").value === "cutoff";
+  const missingCutoff = historical && !cutoff;
   let filtered = notices.filter(row => {
     const day = row.time.slice(0, 10);
-    return !invalidRange && (!first || day >= first) && (!last || day <= last) &&
+    return !invalidRange && !missingCutoff && (!historical || Date.parse(row.time) <= boundary) && (!first || day >= first) && (!last || day <= last) &&
       (!tag || row.tag.includes(tag)) && (!process || (id("process-match").value === "exact" ? row.ocid.toLowerCase() === process : row.ocid.toLowerCase().includes(process))) &&
       (!notice || row.id.toLowerCase().includes(notice));
   });
@@ -279,6 +284,7 @@ function update() {
   id("multi-count").textContent = fmt.format([...processes.values()].filter(n => n > 1).length);
   id("status").textContent = invalidRange
     ? "The start date is after the end date. Adjust the dates to see results."
+    : missingCutoff ? "Set As of (UTC) in Publication history to view matching notices at that cutoff."
     : filtered.length ? "" : "No notices match these filters.";
   const dateGroup = id("date-group").value;
   chart(id("dates"), [...counts(filtered, row => [dateBucket(row.time.slice(0,10), dateGroup)[0]])], day => {
@@ -288,8 +294,7 @@ function update() {
   chart(id("tags"), [...counts(filtered, row => row.tag)].sort((a,b) => b[1]-a[1]), value => {
     id("tag").value = value; update();
   }, tagLabel);
-  const cutoff = id("asof").value;
-  const boundary = cutoff ? new Date(cutoff + "Z").getTime() : Infinity;
+
   const history = notices.filter(row => row.ocid === process && Date.parse(row.time) <= boundary);
   visibleHistory = history;
   id("clear-cutoff").disabled = !cutoff;
@@ -314,12 +319,12 @@ function update() {
     return tr;
   }));
 }
-for (const name of ["from","to","tag","process","notice","sort","process-match","activity","page-size","date-group","asof"]) {
+for (const name of ["from","to","tag","process","notice","sort","process-match","activity","page-size","date-group","scope","asof"]) {
   id(name).addEventListener("input",update);
   id(name).addEventListener("change",update);
 }
 id("reset").addEventListener("click", () => {
-  for (const name of ["from", "to", "tag", "process", "notice", "sort", "process-match", "activity", "page-size", "date-group", "asof"]) id(name).value = "";
+  for (const name of ["from", "to", "tag", "process", "notice", "sort", "process-match", "activity", "page-size", "date-group", "scope", "asof"]) id(name).value = "";
   update();
 });
 function latestDays(days) {

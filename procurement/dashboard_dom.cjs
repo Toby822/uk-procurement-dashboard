@@ -50,3 +50,9 @@ assert.equal(analysis.schema_version,1);assert.equal(analysis.sample.bundled_rel
 assert.equal(analysis.matching_notices.length,run('visibleNotices.length'));assert(analysis.matching_notices.every(r=>r.tag.includes('tender')&&!('time' in r)));
 get('notice').value='no-such-notice';run('update()');assert.equal(get('export-analysis').disabled,true);get('reset').click();
 console.log('Analysis JSON preserves source records, matching order and filter context.');
+
+get('scope').value='cutoff';run('update()');assert.equal(run('visibleNotices.length'),0);assert(get('status').textContent.includes('Set As of'));
+get('asof').value=run('notices[0].time.slice(0,-1)');run('update()');assert(run('visibleNotices.length')>0);
+assert(run('visibleNotices.every(row=>Date.parse(row.time)<=Date.parse(id("asof").value+"Z"))'));
+get('export-analysis').click();assert.equal(JSON.parse(downloaded.parts.join('')).filters.scope,'cutoff');get('reset').click();assert.equal(run('visibleNotices.length'),1400);
+console.log('Historical matching scope requires a cutoff and includes boundary timestamps without future records.');
