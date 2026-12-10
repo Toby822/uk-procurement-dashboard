@@ -15,8 +15,9 @@ jobs:
       - run: python -m procurement.dashboard
       - run: node procurement/dashboard_dom.cjs
       - run: python -m procurement.verify
-      - run: python -m unittest procurement.test_index -v
+      - run: python -m unittest procurement.test_index procurement.test_export -v
       - run: python -m pip install -r requirements-browser.txt
       - run: python -m playwright install --with-deps chromium
       - run: python -m unittest procurement.test_dashboard -v
+
 

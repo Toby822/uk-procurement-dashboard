@@ -14,6 +14,8 @@ Exclude tag removes any matching notice carrying that tag, including notices wit
 
 Active-filter buttons remove one setting while preserving the others. Clearing an As of value in historical scope leaves the required-cutoff guard in place, rather than exposing later releases.
 
+Every rebuilt HTML page and analysis JSON carries a SHA-256 of its embedded compact ASCII-escaped notice JSON. This identifies the exact exported cache, including process-only exports, rather than claiming coverage of the upstream API.
+
 The matching process overview ranks the top 20 by matching release count and exports every matching process to CSV. First/last publications describe the filtered cache, not complete procurement lifetimes. Selecting a process keeps the other filters and uses an exact ID.
 
 ## Rebuild

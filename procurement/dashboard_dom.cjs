@@ -76,3 +76,6 @@ get('tag').value='tender';get('sort').value='latest';run('update()');assert.equa
 get('active-filters').children.find(b=>b.textContent.startsWith('Notice tag:')).click();assert.equal(get('tag').value,'');assert.equal(get('sort').value,'latest');
 get('scope').value='cutoff';get('asof').value='2025-07-01T00:00:00';run('update()');get('active-filters').children.find(b=>b.textContent.startsWith('History cutoff UTC:')).click();assert.equal(get('scope').value,'cutoff');assert.equal(run('visibleNotices.length'),0);get('reset').click();
 console.log('Individual filter removal preserves other settings and historical cutoff guards.');
+
+get('export-analysis').click();const sourcedAnalysis=JSON.parse(downloaded.parts.join(''));assert.match(sourcedAnalysis.sample.sha256,/^[a-f0-9]{64}$/);assert(get('source-info').textContent.includes(sourcedAnalysis.sample.sha256));
+console.log('Analysis exports identify the exact embedded notice sample.');

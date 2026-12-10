@@ -423,3 +423,14 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(page.locator("#release-count").inner_text(),"0")
             self.assertIn("Set As of",page.locator("#status").inner_text())
             browser.close()
+
+    def test_embedded_sample_fingerprint_is_visible(self):
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(args=["--no-sandbox"])
+            page=browser.new_page(viewport={"width":390,"height":844})
+            page.goto(DASHBOARD.resolve().as_uri())
+            digest=page.evaluate("sourceInfo.sha256")
+            self.assertEqual(len(digest),64)
+            self.assertIn(digest,page.locator("#source-info").inner_text())
+            self.assertEqual(page.evaluate("document.documentElement.scrollWidth"),390)
+            browser.close()

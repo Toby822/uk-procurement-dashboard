@@ -60,6 +60,7 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <h1>UK Procurement Data Visualisation Dashboard</h1>
 <p>Explore published notices in a 14-page sample from the UK <a href="https://www.find-tender.service.gov.uk/">Find a Tender</a> API. Dates use UTC.</p>
 </header>
+<p id="source-info" class="small" style="overflow-wrap:anywhere;margin-top:12px"></p>
 <section class="filters" aria-label="Filters">
 <label>Publication scope<select id="scope"><option value="">All cached publication times</option><option value="cutoff">At history cutoff</option></select></label>
 <label>From <input id="from" type="date"></label>
@@ -106,9 +107,11 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <script>
 "use strict";
 const data = /*__NOTICE_DATA__*/;
+const sourceInfo = /*__SOURCE_INFO__*/;
 const notices = data.map(row => ({...row, time: new Date(row.date).toISOString()}))
     .sort((a, b) => a.time.localeCompare(b.time) || a.id.localeCompare(b.id));
 const id = name => document.getElementById(name);
+id("source-info").textContent=`${sourceInfo.release_count} bundled releases · Notice JSON SHA-256 ${sourceInfo.sha256}`;
 const fmt = Intl.NumberFormat("en-GB");
 const tagLabel = tag => tag.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
 const distinctTags = [...new Set(notices.flatMap(row => row.tag))].sort();
@@ -212,7 +215,7 @@ const filterNames = ["from", "to", "tag", "process", "notice", "sort", "process-
 id("export-analysis").addEventListener("click", () => {
   const payload = {
     schema_version: 1,
-    sample: {description: "Bounded cached Find a Tender metadata sample, not the whole UK market", bundled_releases: notices.length},
+    sample: {description: "Bounded cached Find a Tender metadata sample, not the whole UK market", bundled_releases: notices.length, sha256:sourceInfo.sha256},
     filters: Object.fromEntries(filterNames.map(name => [name,id(name).value])),
     matching_notices: visibleNotices.map(({time,...row}) => row)
   };
