@@ -66,3 +66,8 @@ console.log('Process overview conserves notice counts and exports all matching p
 get('tag').value='tender';get('exclude-tag').value='tender';run('update()');assert.equal(run('visibleNotices.length'),0);assert(get('status').textContent.includes('both included and excluded'));
 get('tag').value='';run('update()');assert(run('visibleNotices.every(row=>!row.tag.includes("tender"))'));assert(location.hash.includes('exclude-tag=tender'));get('reset').click();assert.equal(run('visibleNotices.length'),1400);
 console.log('Excluded tags remove multi-tag notices and explain conflicting tag choices.');
+
+get('sample').click();get('earlier-cutoff').click();const latestCutoff=get('asof').value;assert(latestCutoff);assert.equal(get('later-cutoff').disabled,true);
+get('earlier-cutoff').click();assert(get('asof').value<latestCutoff);get('later-cutoff').click();assert.equal(get('asof').value,latestCutoff);
+get('sample').click();assert.equal(get('asof').value,latestCutoff);assert(run('visibleHistory.every(row=>Date.parse(row.time)<=Date.parse(id("asof").value+"Z"))'));get('reset').click();
+console.log('Cutoff navigation follows distinct cached times and sample selection preserves historical bounds.');

@@ -95,7 +95,7 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <section class="panel" style="margin-top:16px"><h2>Matching process overview</h2><button id="export-processes" type="button">Export process summary CSV</button><p id="process-summary-status" class="small"></p><p class="small">Counts and first/last publications cover only the matching cached releases. Select a process to inspect it. Summary export includes every matching process.</p><div class="table-scroll"><table><thead><tr><th>Process ID</th><th>Matching releases</th><th>First matching publication UTC</th><th>Last matching publication UTC</th></tr></thead><tbody id="process-summary"></tbody></table></div></section>
 <section class="panel" style="margin-top:16px">
 <h2>Publication history</h2>
-<div class="history-controls"><label>As of (UTC) <input id="asof" type="datetime-local" step="1"></label><button id="sample" type="button">Load a sample process</button><button id="clear-cutoff" type="button">Show all cached history</button><button id="export-history" type="button">Export history CSV</button></div>
+<div class="history-controls"><label>As of (UTC) <input id="asof" type="datetime-local" step="1"></label><button id="earlier-cutoff" type="button">Previous cached publication</button><button id="later-cutoff" type="button">Next cached publication</button><button id="sample" type="button">Load a sample process</button><button id="clear-cutoff" type="button">Show all cached history</button><button id="export-history" type="button">Export history CSV</button></div>
 <p class="small">Select a publication time below to include releases up to that instant. History covers only cached releases. Gaps use consecutive cached publications, rounded to two decimal hours, and do not imply continuous coverage.</p>
 <p id="history-status" class="small" aria-live="polite"></p>
 <table aria-label="Publication history"><thead><tr><th>Published UTC</th><th>Notice ID</th><th>Tags</th><th>Hours since previous cached release</th></tr></thead><tbody id="history"></tbody></table>
@@ -259,6 +259,18 @@ function saveView() {
 window.addEventListener("hashchange", () => { restoreView(); update(); });
 restoreView();
 
+function historyNeighbours(process,boundary) {
+  const times=[...new Set(notices.filter(row=>row.ocid===process).map(row=>row.time))];
+  return {previous:times.filter(time=>Date.parse(time)<boundary).at(-1),next:times.find(time=>Date.parse(time)>boundary)};
+}
+function shiftCutoff(direction) {
+  const process=id("process").value.trim().toLowerCase(),value=id("asof").value;
+  const neighbours=historyNeighbours(process,value?Date.parse(value+"Z"):Infinity);
+  const time=neighbours[direction];if(!time)return;
+  id("asof").value=time.slice(0,-1);update();
+}
+id("earlier-cutoff").addEventListener("click",()=>shiftCutoff("previous"));
+id("later-cutoff").addEventListener("click",()=>shiftCutoff("next"));
 function dateBucket(day, group) {
   const first = new Date(day + "T00:00:00Z"), last = new Date(first);
   if (group === "week") {
@@ -327,6 +339,9 @@ function update() {
 
   const history = notices.filter(row => row.ocid === process && Date.parse(row.time) <= boundary);
   visibleHistory = history;
+  const neighbours=historyNeighbours(process,boundary);
+  id("earlier-cutoff").disabled=!neighbours.previous;
+  id("later-cutoff").disabled=!neighbours.next;
   id("clear-cutoff").disabled = !cutoff;
   id("export-history").disabled = history.length === 0;
   id("history-status").textContent = process
@@ -374,9 +389,11 @@ id("latest-month").disabled = notices.length === 0;
 id("clear-cutoff").addEventListener("click", () => { id("asof").value = ""; update(); });
 
 id("sample").addEventListener("click", () => {
-  const sample = [...counts(notices, row => [row.ocid])].find(([, n]) => n > 1);
-  if (!sample) return;
-  for (const name of ["from", "to", "tag", "exclude-tag", "notice", "asof"]) id(name).value = "";
+  const cutoff=id("asof").value,boundary=cutoff?Date.parse(cutoff+"Z"):Infinity;
+  const eligible=notices.filter(row=>Date.parse(row.time)<=boundary);
+  const sample = [...counts(eligible, row => [row.ocid])].find(([, n]) => n > 1);
+  if (!sample) { id("history-status").textContent="No process has multiple cached releases at the selected cutoff.";return; }
+  for (const name of ["from", "to", "tag", "exclude-tag", "notice"]) id(name).value = "";
   id("process").value = sample[0];
   update();
 });
