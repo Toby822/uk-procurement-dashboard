@@ -71,3 +71,8 @@ get('sample').click();get('earlier-cutoff').click();const latestCutoff=get('asof
 get('earlier-cutoff').click();assert(get('asof').value<latestCutoff);get('later-cutoff').click();assert.equal(get('asof').value,latestCutoff);
 get('sample').click();assert.equal(get('asof').value,latestCutoff);assert(run('visibleHistory.every(row=>Date.parse(row.time)<=Date.parse(id("asof").value+"Z"))'));get('reset').click();
 console.log('Cutoff navigation follows distinct cached times and sample selection preserves historical bounds.');
+
+get('tag').value='tender';get('sort').value='latest';run('update()');assert.equal(get('active-filters').children.length,2);
+get('active-filters').children.find(b=>b.textContent.startsWith('Notice tag:')).click();assert.equal(get('tag').value,'');assert.equal(get('sort').value,'latest');
+get('scope').value='cutoff';get('asof').value='2025-07-01T00:00:00';run('update()');get('active-filters').children.find(b=>b.textContent.startsWith('History cutoff UTC:')).click();assert.equal(get('scope').value,'cutoff');assert.equal(run('visibleNotices.length'),0);get('reset').click();
+console.log('Individual filter removal preserves other settings and historical cutoff guards.');

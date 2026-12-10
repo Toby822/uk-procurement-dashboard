@@ -52,6 +52,7 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 #status:not(:empty){padding:12px;border-left:3px solid #9c6a16;background:#fff6df;color:#573900}
 @media(max-width:660px){header{padding:20px}.filters{gap:14px;padding:14px}.filters label{flex-basis:calc(50% - 14px);min-width:0}.filters button{flex:1 1 140px}.summary strong{font-size:1.5rem}.pagination{justify-content:space-between}.pagination span{flex:1 1 100%;order:-1}}
 @media(pointer:coarse){.row button,.process-link{min-height:44px}}
+.active-filters{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.active-filters button{height:auto;max-width:100%;overflow-wrap:anywhere;text-align:left;padding:10px}
 </style>
 </head>
 <body><main>
@@ -82,6 +83,7 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <div><strong id="multi-count"></strong><span>Processes with multiple releases</span></div>
 </div>
 <p class="small">Filters are saved in this page’s address. Bookmark the page to keep a view.</p>
+<p id="filter-summary" class="small"></p><div id="active-filters" class="active-filters" role="group" aria-label="Clear individual filters"></div>
 <p id="status" class="small" role="status"></p>
 <div class="grid">
 <section class="panel"><h2>Notices by publication date</h2><label>Group dates<select id="date-group"><option value="">Daily</option><option value="week">Weekly, Monday start</option><option value="month">Monthly</option></select></label><div class="chart" id="dates"></div></section>
@@ -240,6 +242,16 @@ function drawProcesses(rows) {
   }));
 }
 id("export-processes").addEventListener("click",()=>downloadRows([["Process ID","Matching releases","First matching publication UTC","Last matching publication UTC"],...visibleProcesses.map(row=>[row.ocid,row.count,row.first,row.last])],"procurement-processes.csv"));
+const filterLabels={from:"From date",to:"To date",tag:"Notice tag",process:"Process ID",notice:"Notice ID",sort:"Sort", "process-match":"Process matching",activity:"Process activity","page-size":"Page size","date-group":"Date grouping",scope:"Publication scope","exclude-tag":"Excluded tag",asof:"History cutoff UTC"};
+function drawActiveFilters() {
+  const active=filterNames.filter(name=>id(name).value);
+  id("filter-summary").textContent=active.length?active.map(name=>`${filterLabels[name]}: ${id(name).value}`).join(" | "):"No active filters. All cached notices are included.";
+  id("active-filters").replaceChildren(...active.map(name=>{
+    const button=document.createElement("button");button.type="button";button.textContent=`${filterLabels[name]}: ${id(name).value} · Clear`;
+    button.setAttribute("aria-label",`Clear filter: ${filterLabels[name]}`);
+    button.addEventListener("click",()=>{id(name).value="";update();});return button;
+  }));
+}
 function restoreView() {
   const params = new URLSearchParams(location.hash.slice(1));
   for (const name of filterNames) id(name).value = params.get(name) || "";
@@ -284,6 +296,7 @@ function dateBucket(day, group) {
 
 function update() {
   saveView();
+  drawActiveFilters();
   const first = id("from").value;
   const last = id("to").value;
   const invalidRange = first && last && first > last;

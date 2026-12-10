@@ -406,3 +406,20 @@ class DashboardTest(unittest.TestCase):
             page.locator("#sample").click()
             self.assertEqual(page.locator("#asof").input_value(),latest)
             browser.close()
+
+    def test_clear_individual_filter_keeps_cutoff_guard(self):
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(args=["--no-sandbox"])
+            page=browser.new_page()
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.locator("#tag").select_option("tender")
+            page.locator("#sort").select_option("latest")
+            page.get_by_role("button",name="Clear filter: Notice tag",exact=True).click()
+            self.assertEqual(page.locator("#sort").input_value(),"latest")
+            page.locator("#scope").select_option("cutoff")
+            page.locator("#asof").fill("2025-07-01T00:00")
+            page.get_by_role("button",name="Clear filter: History cutoff UTC",exact=True).click()
+            self.assertEqual(page.locator("#scope").input_value(),"cutoff")
+            self.assertEqual(page.locator("#release-count").inner_text(),"0")
+            self.assertIn("Set As of",page.locator("#status").inner_text())
+            browser.close()
