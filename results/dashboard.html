@@ -53,6 +53,17 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 @media(max-width:660px){header{padding:20px}.filters{gap:14px;padding:14px}.filters label{flex-basis:calc(50% - 14px);min-width:0}.filters button{flex:1 1 140px}.summary strong{font-size:1.5rem}.pagination{justify-content:space-between}.pagination span{flex:1 1 100%;order:-1}}
 @media(pointer:coarse){.row button,.process-link{min-height:44px}}
 .active-filters{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.active-filters button{height:auto;max-width:100%;overflow-wrap:anywhere;text-align:left;padding:10px}
+.print-only{display:none}
+@page{size:A4;margin:14mm}
+@media print{
+  body{background:white;color:black;font-size:11pt}main{width:100%;max-width:none;margin:0}
+  header{background:white;color:black;border-bottom:1px solid #777;padding:0 0 12px}header p,header a{color:black}
+  .filters,.history-controls,.pagination,.active-filters,#restore-panel,.print-actions{display:none!important}
+  .print-only{display:block;margin:12px 0}.grid{display:block}.panel{margin:12px 0;padding:10px;border-color:#bbb}
+  .table-scroll{overflow:visible}.table-scroll table{min-width:0;table-layout:fixed}table{font-size:9pt}
+  tr{break-inside:avoid}button,.process-link{min-height:0;height:auto;border:0;background:transparent;padding:0;font:inherit;color:black;max-width:100%}
+  .bar,.bar div{print-color-adjust:exact}#source-info,#filter-summary{overflow-wrap:anywhere;font-size:9pt}
+}
 </style>
 </head>
 <body><main>
@@ -79,7 +90,8 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <button id="export-aggregates" type="button">Export chart counts CSV</button>
 <button id="export-analysis" type="button">Export analysis JSON</button>
 </section>
-<section class="panel"><h2>Restore a saved analysis view</h2><label>Analysis JSON file<input id="restore-analysis" type="file" accept=".json,application/json" style="width:100%;max-width:100%;height:auto;padding:8px"></label><p id="restore-status" class="small" role="status"></p><p class="small">Restores validated filters only when the exported sample fingerprint matches this page. Imported notice rows never replace the bundled data. Older files without a fingerprint cannot be restored.</p></section>
+<div class="print-actions" style="margin:12px 0"><button id="print-view" type="button">Print current view</button></div><p id="print-note" class="print-only small"></p>
+<section id="restore-panel" class="panel"><h2>Restore a saved analysis view</h2><label>Analysis JSON file<input id="restore-analysis" type="file" accept=".json,application/json" style="width:100%;max-width:100%;height:auto;padding:8px"></label><p id="restore-status" class="small" role="status"></p><p class="small">Restores validated filters only when the exported sample fingerprint matches this page. Imported notice rows never replace the bundled data. Older files without a fingerprint cannot be restored.</p></section>
 <div class="summary" aria-live="polite">
 <div><strong id="release-count"></strong><span>Notice releases</span></div>
 <div><strong id="process-count"></strong><span>Procurement processes</span></div>
@@ -175,12 +187,14 @@ function renderNotices() {
   id("page-status").textContent = page.length
     ? `${fmt.format(start + 1)}–${fmt.format(start + page.length)} of ${fmt.format(visibleNotices.length)} notices`
     : "No matching notices";
+  id("print-note").textContent=`Printed matching-notice page: ${id("page-status").textContent}. Process overview shows up to 20 processes. Charts and headline totals cover all matching cached releases, not just this notice page. Publication history uses the exact process and its cutoff.`;
   id("first-page").disabled = currentPage === 0;
   id("last-page").disabled = start + pageSize() >= visibleNotices.length;
   id("previous").disabled = currentPage === 0;
   id("next").disabled = start + pageSize() >= visibleNotices.length;
 }
 
+id("print-view").addEventListener("click",()=>window.print());
 id("previous").addEventListener("click", () => { if (currentPage > 0) { currentPage--; renderNotices(); } });
 id("next").addEventListener("click", () => { if ((currentPage + 1) * pageSize() < visibleNotices.length) { currentPage++; renderNotices(); } });
 

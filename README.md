@@ -20,6 +20,8 @@ Every rebuilt HTML page and analysis JSON carries a SHA-256 of its embedded comp
 
 Export chart counts CSV to reuse selected date-bucket and tag counts with the full filter settings and sample fingerprint. Publication buckets count each matching notice once. Tags can overlap, so tag totals can exceed the notice count.
 
+Print current view uses a readable print layout with the sample fingerprint and filter summary. It explicitly labels the current notice page and the top-20 process summary. Charts and headline totals still describe all matching releases. Use CSV/JSON for complete matching records.
+
 The matching process overview ranks the top 20 by matching release count and exports every matching process to CSV. First/last publications describe the filtered cache, not complete procurement lifetimes. Selecting a process keeps the other filters and uses an exact ID.
 
 ## Rebuild

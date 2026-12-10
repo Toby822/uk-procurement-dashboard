@@ -475,3 +475,19 @@ class DashboardTest(unittest.TestCase):
             self.assertTrue(all(row["Period start UTC"].endswith("-01") for row in dates))
             self.assertTrue(all(len(row["Sample SHA-256"])==64 for row in rows))
             browser.close()
+
+    def test_print_layout_labels_the_current_notice_page(self):
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(args=["--no-sandbox"])
+            page=browser.new_page()
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.locator("#next").click()
+            page.emulate_media(media="print")
+            self.assertTrue(page.locator("#print-note").is_visible())
+            self.assertIn("26–50",page.locator("#print-note").inner_text())
+            self.assertFalse(page.locator(".filters").is_visible())
+            self.assertEqual(page.locator("#notices tr").count(),25)
+            document=page.pdf(format="A4",print_background=True)
+            self.assertTrue(document.startswith(b"%PDF-"))
+            self.assertGreater(len(document),1000)
+            browser.close()

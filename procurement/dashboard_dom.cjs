@@ -90,3 +90,7 @@ console.log('Saved-view restore validates identity and dates before changing any
 const aggregate=run('chartCountRows()');assert.equal(aggregate.filter(row=>row[0]==='publication').reduce((n,row)=>n+row[4],0),1400);assert(aggregate.filter(row=>row[0]==='tag').reduce((n,row)=>n+row[4],0)>=1400);
 get('date-group').value='month';run('update()');const monthlyCounts=run('chartCountRows().filter(row=>row[0]==="publication")');assert(monthlyCounts.every(row=>row[2].endsWith('-01')));get('export-aggregates').click();assert(downloaded.parts.join('').includes('Sample SHA-256'));get('reset').click();
 console.log('Aggregate exports conserve publication counts and retain overlapping tag semantics.');
+
+let printCalls=0;context.window.print=()=>printCalls++;get('print-view').click();assert.equal(printCalls,1);
+get('next').click();assert(get('print-note').textContent.includes('26–50'));assert(get('print-note').textContent.includes('not just this notice page'));get('first-page').click();
+console.log('Print reports retain the current notice-page boundary and distinguish complete chart totals.');
