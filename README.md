@@ -10,6 +10,8 @@ The importer commits one API page at a time. A recovery check kills it halfway t
 
 Download or clone this repository and open [`results/dashboard.html`](results/dashboard.html) in a browser. It is self-contained and works offline. Group publication dates by day, Monday-start week or calendar month. Click a chart label to filter the sample to that whole UTC period; use **Clear filters** to reset it. **Load a sample process** opens a process with more than one notice. The matching-notices table supports 25, 50 or 100 results per page with first/last-page navigation, with oldest-first, newest-first and process-ID sorting. CSV export follows the selected sort order. **Multiple matching notices** keeps processes with at least two releases after the other matching filters, rather than implying complete market history. Choose **Exact ID** to exclude partial process matches, or keep **Contains** for discovery. Select a Process ID to inspect its publication history. Use the Notice ID field for a case-insensitive substring search within the cached notice identifiers. **Export analysis JSON** bundles matching original notice metadata in display order, filter settings and the bounded-sample description for downstream analysis. **Export filtered CSV** downloads every matching notice across all pages. Filters are saved in the address fragment, so a bookmarked view restores its dates, tag, process and historical cutoff. Links shared with another person need their copy of the same offline file. **Latest 7 sample days** and **Latest 30 sample days** set an inclusive UTC date range ending on the latest notice in the bundled sample, not today. Other filters remain active. Choose **At history cutoff** in Publication scope to apply that inclusive cutoff to matching notices, charts, counts and exports as well. This mode requires an As of value. The default retains all cached publication times for matching filters. History shows elapsed hours between consecutive cached releases, rounded to two decimals. These are sample gaps, not a claim that intervening notices do not exist. Select a history publication time to set its inclusive UTC cutoff, or **Show all cached history** to remove only that cutoff. **Export history CSV** downloads only the selected exact process at its historical cutoff, independently of the date/tag filters used for the matching-notices table.
 
+The matching process overview ranks the top 20 by matching release count and exports every matching process to CSV. First/last publications describe the filtered cache, not complete procurement lifetimes. Selecting a process keeps the other filters and uses an exact ID.
+
 ## Rebuild
 
 Python 3.12; the importer and exporter use the standard library only.
@@ -63,5 +65,6 @@ Sources: [Find a Tender](https://www.find-tender.service.gov.uk/), [Cabinet Offi
 
 
 To redraw the saved figure, install `requirements-plots.txt` and run `python -m procurement.plot`.
+
 
 

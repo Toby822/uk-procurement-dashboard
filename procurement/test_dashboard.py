@@ -353,3 +353,22 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(page.locator("#scope").input_value(),"cutoff")
             self.assertEqual(page.locator("#release-count").inner_text(),f"{count:,}")
             browser.close()
+
+
+    def test_process_overview_and_summary_download(self):
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(args=["--no-sandbox"])
+            page=browser.new_page(accept_downloads=True)
+            page.goto(DASHBOARD.resolve().as_uri())
+            self.assertEqual(page.locator("#process-summary tr").count(),20)
+            with page.expect_download() as download:
+                page.locator("#export-processes").click()
+            with tempfile.TemporaryDirectory() as root:
+                path=Path(root)/"processes.csv"
+                download.value.save_as(path)
+                with path.open(encoding="utf-8-sig",newline="") as stream:rows=list(csv.DictReader(stream))
+            self.assertEqual(len(rows),1311)
+            self.assertEqual(sum(int(row["Matching releases"]) for row in rows),1400)
+            page.locator("#process-summary button").first.click()
+            self.assertEqual(page.locator("#process-match").input_value(),"exact")
+            browser.close()

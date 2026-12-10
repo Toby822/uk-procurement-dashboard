@@ -56,3 +56,9 @@ get('asof').value=run('notices[0].time.slice(0,-1)');run('update()');assert(run(
 assert(run('visibleNotices.every(row=>Date.parse(row.time)<=Date.parse(id("asof").value+"Z"))'));
 get('export-analysis').click();assert.equal(JSON.parse(downloaded.parts.join('')).filters.scope,'cutoff');get('reset').click();assert.equal(run('visibleNotices.length'),1400);
 console.log('Historical matching scope requires a cutoff and includes boundary timestamps without future records.');
+
+
+get('reset').click();assert.equal(run('visibleProcesses.length'),1311);assert.equal(run('visibleProcesses.reduce((n,r)=>n+r.count,0)'),1400);assert.equal(get('process-summary').children.length,20);
+get('export-processes').click();assert.equal(downloaded.parts.join('').split('\r\n').length,1313);
+get('process-summary').children[0].children[0].children[0].click();assert.equal(get('process-match').value,'exact');assert.equal(run('visibleProcesses.length'),1);get('reset').click();
+console.log('Process overview conserves notice counts and exports all matching processes.');

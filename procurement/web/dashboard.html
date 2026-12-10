@@ -91,6 +91,7 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <div class="table-scroll"><table aria-label="Matching notices"><thead><tr><th>Published UTC</th><th>Process ID</th><th>Notice ID</th><th>Tags</th></tr></thead><tbody id="notices"></tbody></table></div>
 <nav class="pagination" aria-label="Notice pages"><label>Notices per page<select id="page-size"><option value="">25</option><option value="50">50</option><option value="100">100</option></select></label><button id="first-page" type="button">First page</button><button id="previous" type="button">Previous</button><span id="page-status" role="status"></span><button id="next" type="button">Next</button><button id="last-page" type="button">Last page</button></nav>
 </section>
+<section class="panel" style="margin-top:16px"><h2>Matching process overview</h2><button id="export-processes" type="button">Export process summary CSV</button><p id="process-summary-status" class="small"></p><p class="small">Counts and first/last publications cover only the matching cached releases. Select a process to inspect it. Summary export includes every matching process.</p><div class="table-scroll"><table><thead><tr><th>Process ID</th><th>Matching releases</th><th>First matching publication UTC</th><th>Last matching publication UTC</th></tr></thead><tbody id="process-summary"></tbody></table></div></section>
 <section class="panel" style="margin-top:16px">
 <h2>Publication history</h2>
 <div class="history-controls"><label>As of (UTC) <input id="asof" type="datetime-local" step="1"></label><button id="sample" type="button">Load a sample process</button><button id="clear-cutoff" type="button">Show all cached history</button><button id="export-history" type="button">Export history CSV</button></div>
@@ -141,6 +142,7 @@ function chart(container, pairs, select, display = x => x) {
 
 let visibleNotices = [];
 let visibleHistory = [];
+let visibleProcesses = [];
 let currentPage = 0;
 const pageSize = () => Number(id("page-size").value) || 25;
 
@@ -186,6 +188,9 @@ function csvField(value) {
 function downloadCsv(noticeRows, filename) {
   const rows = [["Process ID", "Notice ID", "Published UTC", "Tags"],
     ...noticeRows.map(row => [row.ocid, row.id, row.time, row.tag.join("; ")])];
+  downloadRows(rows,filename);
+}
+function downloadRows(rows,filename) {
   const csv = "\ufeff" + rows.map(row => row.map(csvField).join(",")).join("\r\n") + "\r\n";
   const url = URL.createObjectURL(new Blob([csv], {type: "text/csv;charset=utf-8"}));
   const link = document.createElement("a");
@@ -213,6 +218,27 @@ id("export-analysis").addEventListener("click", () => {
   document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url),1000);
 });
 
+function processSummaries(rows) {
+  const groups=new Map();
+  for(const row of rows){
+    if(!groups.has(row.ocid))groups.set(row.ocid,{ocid:row.ocid,count:0,first:row.time,last:row.time});
+    const group=groups.get(row.ocid);group.count++;
+    if(row.time<group.first)group.first=row.time;if(row.time>group.last)group.last=row.time;
+  }
+  return [...groups.values()].sort((a,b)=>b.count-a.count||a.ocid.localeCompare(b.ocid));
+}
+function drawProcesses(rows) {
+  visibleProcesses=processSummaries(rows);
+  id("export-processes").disabled=!visibleProcesses.length;
+  id("process-summary-status").textContent=`${visibleProcesses.length} matching processes. Showing up to 20, ordered by matching release count.`;
+  id("process-summary").replaceChildren(...visibleProcesses.slice(0,20).map(row=>{
+    const tr=document.createElement("tr"),td=document.createElement("td"),button=document.createElement("button");
+    button.type="button";button.className="process-link";button.textContent=row.ocid;
+    button.addEventListener("click",()=>{id("process").value=row.ocid;id("process-match").value="exact";update();});td.append(button);tr.append(td);
+    for(const value of [row.count,row.first,row.last]){const cell=document.createElement("td");cell.textContent=value;tr.append(cell);}return tr;
+  }));
+}
+id("export-processes").addEventListener("click",()=>downloadRows([["Process ID","Matching releases","First matching publication UTC","Last matching publication UTC"],...visibleProcesses.map(row=>[row.ocid,row.count,row.first,row.last])],"procurement-processes.csv"));
 function restoreView() {
   const params = new URLSearchParams(location.hash.slice(1));
   for (const name of filterNames) id(name).value = params.get(name) || "";
@@ -275,6 +301,7 @@ function update() {
     return a.time.localeCompare(b.time) || a.id.localeCompare(b.id) || a.ocid.localeCompare(b.ocid);
   });
   currentPage = 0;
+  drawProcesses(filtered);
   renderNotices();
   id("export").disabled = filtered.length === 0;
   id("export-analysis").disabled = filtered.length === 0;
@@ -354,5 +381,6 @@ update();
 </script>
 </body>
 </html>
+
 
 
