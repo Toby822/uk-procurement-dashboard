@@ -434,3 +434,26 @@ class DashboardTest(unittest.TestCase):
             self.assertIn(digest,page.locator("#source-info").inner_text())
             self.assertEqual(page.evaluate("document.documentElement.scrollWidth"),390)
             browser.close()
+
+    def test_saved_analysis_file_round_trip_and_mismatch(self):
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(args=["--no-sandbox"])
+            page=browser.new_page(accept_downloads=True)
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.locator("#tag").select_option("tender")
+            with page.expect_download() as download:
+                page.locator("#export-analysis").click()
+            with tempfile.TemporaryDirectory() as root:
+                path=Path(root)/"analysis.json"
+                download.value.save_as(path)
+                page.locator("#reset").click()
+                page.locator("#restore-analysis").set_input_files(path)
+                page.wait_for_function("id('restore-status').textContent.startsWith('Restored')")
+                self.assertEqual(page.locator("#tag").input_value(),"tender")
+                payload=json.loads(path.read_text())
+                payload["sample"]["sha256"]="wrong"
+                path.write_text(json.dumps(payload))
+                page.locator("#restore-analysis").set_input_files(path)
+                page.wait_for_function("id('restore-status').textContent.includes('different')")
+                self.assertEqual(page.locator("#tag").input_value(),"tender")
+            browser.close()

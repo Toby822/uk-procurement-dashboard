@@ -79,3 +79,10 @@ console.log('Individual filter removal preserves other settings and historical c
 
 get('export-analysis').click();const sourcedAnalysis=JSON.parse(downloaded.parts.join(''));assert.match(sourcedAnalysis.sample.sha256,/^[a-f0-9]{64}$/);assert(get('source-info').textContent.includes(sourcedAnalysis.sample.sha256));
 console.log('Analysis exports identify the exact embedded notice sample.');
+
+get('tag').value='tender';run('update()');get('export-analysis').click();const savedView=JSON.parse(downloaded.parts.join(''));get('reset').click();
+vm.runInContext('restoreAnalysis',context)(savedView);assert.equal(get('tag').value,'tender');
+assert.throws(()=>vm.runInContext('restoreAnalysis',context)({...savedView,sample:{sha256:'wrong'}}));assert.equal(get('tag').value,'tender');
+assert.throws(()=>vm.runInContext('restoreAnalysis',context)({...savedView,filters:{...savedView.filters,asof:'2025-02-30T12:00'}}));
+assert.throws(()=>vm.runInContext('restoreAnalysis',context)({...savedView,filters:{...savedView.filters,scope:'cutoff',asof:''}}));get('reset').click();
+console.log('Saved-view restore validates identity and dates before changing any filters.');
