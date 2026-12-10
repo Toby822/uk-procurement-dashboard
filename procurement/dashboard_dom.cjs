@@ -62,3 +62,7 @@ get('reset').click();assert.equal(run('visibleProcesses.length'),1311);assert.eq
 get('export-processes').click();assert.equal(downloaded.parts.join('').split('\r\n').length,1313);
 get('process-summary').children[0].children[0].children[0].click();assert.equal(get('process-match').value,'exact');assert.equal(run('visibleProcesses.length'),1);get('reset').click();
 console.log('Process overview conserves notice counts and exports all matching processes.');
+
+get('tag').value='tender';get('exclude-tag').value='tender';run('update()');assert.equal(run('visibleNotices.length'),0);assert(get('status').textContent.includes('both included and excluded'));
+get('tag').value='';run('update()');assert(run('visibleNotices.every(row=>!row.tag.includes("tender"))'));assert(location.hash.includes('exclude-tag=tender'));get('reset').click();assert.equal(run('visibleNotices.length'),1400);
+console.log('Excluded tags remove multi-tag notices and explain conflicting tag choices.');

@@ -372,3 +372,19 @@ class DashboardTest(unittest.TestCase):
             page.locator("#process-summary button").first.click()
             self.assertEqual(page.locator("#process-match").input_value(),"exact")
             browser.close()
+
+    def test_excluded_tags_and_bookmarks(self):
+        with sqlite3.connect(DB) as db:
+            expected=sum("tender" not in json.loads(tags) for (tags,) in db.execute("SELECT tags FROM release"))
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(args=["--no-sandbox"])
+            page=browser.new_page()
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.locator("#exclude-tag").select_option("tender")
+            self.assertEqual(page.locator("#release-count").inner_text(),f"{expected:,}")
+            page.reload()
+            self.assertEqual(page.locator("#exclude-tag").input_value(),"tender")
+            page.locator("#tag").select_option("tender")
+            self.assertIn("both included and excluded",page.locator("#status").inner_text())
+            self.assertEqual(page.locator("#release-count").inner_text(),"0")
+            browser.close()

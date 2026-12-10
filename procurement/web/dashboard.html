@@ -66,6 +66,7 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <label>Sort notices <select id="sort"><option value="">Oldest first</option><option value="latest">Newest first</option><option value="process">Process ID</option></select></label>
 <label>Process activity <select id="activity"><option value="">All processes</option><option value="repeat">Multiple matching notices</option></select></label>
 <label>Notice tag <select id="tag"><option value="">All tags</option></select></label>
+<label>Exclude tag<select id="exclude-tag"><option value="">No excluded tag</option></select></label>
 <label>Notice ID <input id="notice" type="text" spellcheck="false" placeholder="Find a notice ID"></label>
 <label>Process matching <select id="process-match"><option value="">Contains</option><option value="exact">Exact ID</option></select></label>
 <label>Process ID <input id="process" type="text" spellcheck="false" placeholder="e.g. ocds-h6vhtk-029897"></label>
@@ -109,7 +110,7 @@ const id = name => document.getElementById(name);
 const fmt = Intl.NumberFormat("en-GB");
 const tagLabel = tag => tag.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
 const distinctTags = [...new Set(notices.flatMap(row => row.tag))].sort();
-for (const tag of distinctTags) id("tag").add(new Option(tagLabel(tag), tag));
+for (const tag of distinctTags) for (const name of ["tag","exclude-tag"]) id(name).add(new Option(tagLabel(tag), tag));
 
 function counts(items, keys) {
   const tally = new Map();
@@ -204,7 +205,7 @@ function downloadRows(rows,filename) {
 id("export").addEventListener("click", () => downloadCsv(visibleNotices, "procurement-notices.csv"));
 id("export-history").addEventListener("click", () => downloadCsv(visibleHistory, "procurement-history.csv"));
 
-const filterNames = ["from", "to", "tag", "process", "notice", "sort", "process-match", "activity", "page-size", "date-group", "scope", "asof"];
+const filterNames = ["from", "to", "tag", "process", "notice", "sort", "process-match", "activity", "page-size", "date-group", "scope", "exclude-tag", "asof"];
 
 id("export-analysis").addEventListener("click", () => {
   const payload = {
@@ -278,6 +279,7 @@ function update() {
   id("from").setAttribute("aria-invalid", invalidRange ? "true" : "false");
   id("to").setAttribute("aria-invalid", invalidRange ? "true" : "false");
   const tag = id("tag").value;
+  const excludedTag=id("exclude-tag").value;
   const process = id("process").value.trim().toLowerCase();
   const notice = id("notice").value.trim().toLowerCase();
   const cutoff = id("asof").value;
@@ -287,7 +289,7 @@ function update() {
   let filtered = notices.filter(row => {
     const day = row.time.slice(0, 10);
     return !invalidRange && !missingCutoff && (!historical || Date.parse(row.time) <= boundary) && (!first || day >= first) && (!last || day <= last) &&
-      (!tag || row.tag.includes(tag)) && (!process || (id("process-match").value === "exact" ? row.ocid.toLowerCase() === process : row.ocid.toLowerCase().includes(process))) &&
+      (!tag || row.tag.includes(tag)) && (!excludedTag || !row.tag.includes(excludedTag)) && (!process || (id("process-match").value === "exact" ? row.ocid.toLowerCase() === process : row.ocid.toLowerCase().includes(process))) &&
       (!notice || row.id.toLowerCase().includes(notice));
   });
   if (id("activity").value === "repeat") {
@@ -311,6 +313,7 @@ function update() {
   id("multi-count").textContent = fmt.format([...processes.values()].filter(n => n > 1).length);
   id("status").textContent = invalidRange
     ? "The start date is after the end date. Adjust the dates to see results."
+    : tag && tag===excludedTag ? "The same tag is both included and excluded. Clear one tag choice to see results."
     : missingCutoff ? "Set As of (UTC) in Publication history to view matching notices at that cutoff."
     : filtered.length ? "" : "No notices match these filters.";
   const dateGroup = id("date-group").value;
@@ -346,12 +349,12 @@ function update() {
     return tr;
   }));
 }
-for (const name of ["from","to","tag","process","notice","sort","process-match","activity","page-size","date-group","scope","asof"]) {
+for (const name of ["from","to","tag","process","notice","sort","process-match","activity","page-size","date-group","scope","exclude-tag","asof"]) {
   id(name).addEventListener("input",update);
   id(name).addEventListener("change",update);
 }
 id("reset").addEventListener("click", () => {
-  for (const name of ["from", "to", "tag", "process", "notice", "sort", "process-match", "activity", "page-size", "date-group", "scope", "asof"]) id(name).value = "";
+  for (const name of ["from", "to", "tag", "process", "notice", "sort", "process-match", "activity", "page-size", "date-group", "scope", "exclude-tag", "asof"]) id(name).value = "";
   update();
 });
 function latestDays(days) {
@@ -373,7 +376,7 @@ id("clear-cutoff").addEventListener("click", () => { id("asof").value = ""; upda
 id("sample").addEventListener("click", () => {
   const sample = [...counts(notices, row => [row.ocid])].find(([, n]) => n > 1);
   if (!sample) return;
-  for (const name of ["from", "to", "tag", "notice", "asof"]) id(name).value = "";
+  for (const name of ["from", "to", "tag", "exclude-tag", "notice", "asof"]) id(name).value = "";
   id("process").value = sample[0];
   update();
 });
