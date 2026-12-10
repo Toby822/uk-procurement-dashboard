@@ -86,3 +86,7 @@ assert.throws(()=>vm.runInContext('restoreAnalysis',context)({...savedView,sampl
 assert.throws(()=>vm.runInContext('restoreAnalysis',context)({...savedView,filters:{...savedView.filters,asof:'2025-02-30T12:00'}}));
 assert.throws(()=>vm.runInContext('restoreAnalysis',context)({...savedView,filters:{...savedView.filters,scope:'cutoff',asof:''}}));get('reset').click();
 console.log('Saved-view restore validates identity and dates before changing any filters.');
+
+const aggregate=run('chartCountRows()');assert.equal(aggregate.filter(row=>row[0]==='publication').reduce((n,row)=>n+row[4],0),1400);assert(aggregate.filter(row=>row[0]==='tag').reduce((n,row)=>n+row[4],0)>=1400);
+get('date-group').value='month';run('update()');const monthlyCounts=run('chartCountRows().filter(row=>row[0]==="publication")');assert(monthlyCounts.every(row=>row[2].endsWith('-01')));get('export-aggregates').click();assert(downloaded.parts.join('').includes('Sample SHA-256'));get('reset').click();
+console.log('Aggregate exports conserve publication counts and retain overlapping tag semantics.');

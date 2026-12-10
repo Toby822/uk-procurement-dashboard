@@ -76,6 +76,7 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <button id="latest-month" type="button">Latest 30 sample days</button>
 <button id="reset" type="button">Clear filters</button>
 <button id="export" type="button">Export filtered CSV</button>
+<button id="export-aggregates" type="button">Export chart counts CSV</button>
 <button id="export-analysis" type="button">Export analysis JSON</button>
 </section>
 <section class="panel"><h2>Restore a saved analysis view</h2><label>Analysis JSON file<input id="restore-analysis" type="file" accept=".json,application/json" style="width:100%;max-width:100%;height:auto;padding:8px"></label><p id="restore-status" class="small" role="status"></p><p class="small">Restores validated filters only when the exported sample fingerprint matches this page. Imported notice rows never replace the bundled data. Older files without a fingerprint cannot be restored.</p></section>
@@ -225,6 +226,14 @@ id("export-analysis").addEventListener("click", () => {
   document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url),1000);
 });
 
+function chartCountRows() {
+  const group=id("date-group").value;
+  const dates=[...counts(visibleNotices,row=>[dateBucket(row.time.slice(0,10),group)[0]])].sort((a,b)=>a[0].localeCompare(b[0]));
+  const tags=[...counts(visibleNotices,row=>row.tag)].sort((a,b)=>a[0].localeCompare(b[0]));
+  const context=[id("scope").value||"all",id("asof").value,sourceInfo.sha256,JSON.stringify(Object.fromEntries(filterNames.map(name=>[name,id(name).value])))];
+  return [...dates.map(([day,n])=>["publication",group||"day",...dateBucket(day,group),n,...context]),...tags.map(([tag,n])=>["tag",tag,"","",n,...context])];
+}
+id("export-aggregates").addEventListener("click",()=>downloadRows([["Series","Group or tag","Period start UTC","Period end UTC","Matching notices","Publication scope","History cutoff UTC","Sample SHA-256","Filter settings JSON"],...chartCountRows()],"procurement-chart-counts.csv"));
 function processSummaries(rows) {
   const groups=new Map();
   for(const row of rows){
@@ -262,7 +271,7 @@ function validatedAnalysisFilters(payload) {
   if(!filters||typeof filters!=="object"||Array.isArray(filters)||Object.keys(filters).some(name=>!filterNames.includes(name)))throw new Error("Unsupported filter settings.");
   const choices={tag:["",...distinctTags],"exclude-tag":["",...distinctTags],sort:["","latest","process"],"process-match":["","exact"],activity:["","repeat"],"page-size":["","50","100"],"date-group":["","week","month"],scope:["","cutoff"]};
   const values=Object.fromEntries(filterNames.map(name=>[name,filters[name]??""]));
-  const validDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+"T00:00:00Z"))&&new Date(value+"T00:00:00Z").toISOString().slice(0,10)===value;
+  const validDate=value=>Number(value.slice(0,4))>=1&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+"T00:00:00Z"))&&new Date(value+"T00:00:00Z").toISOString().slice(0,10)===value;
   for(const [name,value] of Object.entries(values)) {
     if(typeof value!=="string"||value.length>512||(choices[name]&&!choices[name].includes(value)))throw new Error("Unsupported filter settings.");
     if((name==="from"||name==="to")&&value&&!validDate(value))throw new Error("Invalid date filter.");
@@ -368,6 +377,7 @@ function update() {
   drawProcesses(filtered);
   renderNotices();
   id("export").disabled = filtered.length === 0;
+  id("export-aggregates").disabled = filtered.length === 0;
   id("export-analysis").disabled = filtered.length === 0;
   const processes = counts(filtered, row => [row.ocid]);
   id("release-count").textContent = fmt.format(filtered.length);

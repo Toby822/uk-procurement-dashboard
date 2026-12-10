@@ -457,3 +457,21 @@ class DashboardTest(unittest.TestCase):
                 page.wait_for_function("id('restore-status').textContent.includes('different')")
                 self.assertEqual(page.locator("#tag").input_value(),"tender")
             browser.close()
+
+    def test_chart_count_csv_conserves_publications(self):
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(args=["--no-sandbox"])
+            page=browser.new_page(accept_downloads=True)
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.locator("#date-group").select_option("month")
+            with page.expect_download() as download:
+                page.locator("#export-aggregates").click()
+            with tempfile.TemporaryDirectory() as root:
+                path=Path(root)/"counts.csv"
+                download.value.save_as(path)
+                with path.open(encoding="utf-8-sig",newline="") as stream:rows=list(csv.DictReader(stream))
+            dates=[row for row in rows if row["Series"]=="publication"]
+            self.assertEqual(sum(int(row["Matching notices"]) for row in dates),1400)
+            self.assertTrue(all(row["Period start UTC"].endswith("-01") for row in dates))
+            self.assertTrue(all(len(row["Sample SHA-256"])==64 for row in rows))
+            browser.close()
