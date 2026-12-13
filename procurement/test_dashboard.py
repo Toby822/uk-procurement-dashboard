@@ -536,3 +536,18 @@ class DashboardTest(unittest.TestCase):
             page.locator("#exclude-tag").select_option("award")
             self.assertEqual(sum(int(x) for x in page.locator("#combinations td:nth-child(2)").all_text_contents()),int(page.locator("#release-count").inner_text().replace(",","")))
             browser.close()
+
+    def test_latest_release_view_obeys_cutoff_and_restores(self):
+        with sqlite3.connect(DB) as db:
+            cutoff,=db.execute("SELECT MIN(published) FROM release").fetchone()
+            expected,=db.execute("SELECT COUNT(DISTINCT ocid) FROM release WHERE published<=?",(cutoff,)).fetchone()
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(args=["--no-sandbox"]);page=browser.new_page()
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.locator("#release-view").select_option("latest")
+            self.assertEqual(page.locator("#release-count").inner_text(),"1,311")
+            page.locator("#scope").select_option("cutoff");page.locator("#asof").fill(cutoff[:19])
+            self.assertEqual(page.locator("#release-count").inner_text(),f"{expected:,}")
+            page.reload();self.assertEqual(page.locator("#release-view").input_value(),"latest")
+            page.locator("#reset").click();self.assertEqual(page.locator("#release-count").inner_text(),"1,400")
+            browser.close()

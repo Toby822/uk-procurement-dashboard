@@ -85,3 +85,5 @@ To redraw the saved figure, install `requirements-plots.txt` and run `python -m 
 Process-frequency diagnostics group each matching process by its matching release count. Process and notice totals are conserved across buckets. CSV retains full-precision shares, the sample fingerprint and current filters. Counts refer only to the selected cached metadata.
 
 Tag-combination diagnostics count each matching notice exactly once, grouping unordered, deduplicated tag sets. The CSV stores the original tag names as a JSON array, full-precision shares, filters and sample identity. This explains overlapping single-tag counts without treating tags as independent releases.
+
+Latest available release per process chooses one cached release at the publication-scope cutoff before applying date, tag, notice and activity filters. Equal publication times use the lexicographically greatest notice ID. Older matching releases never replace a newer non-matching release. This bookmarked view does not merge fields or imply complete process state; exact process history remains unchanged.

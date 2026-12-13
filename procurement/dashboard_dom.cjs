@@ -116,3 +116,9 @@ assert.equal(run('tagCombinations(visibleNotices)[0].count'),778);
 const combinationFn=run('tagCombinations'),uniqueCombinations=combinationFn([{tag:['a','b','a']},{tag:['b','a']},{tag:[]}]);assert.equal(uniqueCombinations.length,2);assert.equal(uniqueCombinations[0].count,2);
 get('export-combinations').click();assert(downloaded.parts.join('').includes('Tags JSON'));get('exclude-tag').value='award';run('update()');assert.equal(run('tagCombinations(visibleNotices).some(row=>row.tags.includes("award"))'),false);get('reset').click();
 console.log('Tag combinations partition notices once and handle duplicate, reordered and empty tag sets.');
+
+get('release-view').value='latest';run('update()');assert.equal(run('visibleNotices.length'),1311);assert.equal(run('new Set(visibleNotices.map(r=>r.ocid)).size'),1311);
+get('scope').value='cutoff';get('asof').value=run('notices[0].time.slice(0,-1)');run('update()');assert(run('visibleNotices.every(r=>r.time<=id("asof").value+"Z")'));
+const latestFn=run('latestAvailable'),past=[{ocid:'p',id:'a',time:'2025-01-01',tag:['tender']},{ocid:'p',id:'b',time:'2025-02-01',tag:['award']},{ocid:'p',id:'c',time:'2025-02-01',tag:['award']}];assert.equal(latestFn(past)[0].id,'c');assert.equal(latestFn(past).filter(r=>r.tag.includes('tender')).length,0);
+get('export-analysis').click();assert.equal(JSON.parse(downloaded.parts.join('')).filters['release-view'],'latest');get('reset').click();assert.equal(run('visibleNotices.length'),1400);
+console.log('Latest-release views choose a deterministic source row before filters and respect historical availability.');
