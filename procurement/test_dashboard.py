@@ -526,3 +526,13 @@ class DashboardTest(unittest.TestCase):
             self.assertIn("Showing 1–",page.locator("#process-summary-status").inner_text())
             self.assertEqual(page.evaluate("document.documentElement.scrollWidth"),390)
             browser.close()
+
+    def test_tag_combinations_partition_notices(self):
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(args=["--no-sandbox"]);page=browser.new_page()
+            page.goto(DASHBOARD.resolve().as_uri())
+            self.assertEqual(sum(int(x) for x in page.locator("#combinations td:nth-child(2)").all_text_contents()),1400)
+            self.assertEqual(page.locator("#combinations td:nth-child(2)").first.inner_text(),"778")
+            page.locator("#exclude-tag").select_option("award")
+            self.assertEqual(sum(int(x) for x in page.locator("#combinations td:nth-child(2)").all_text_contents()),int(page.locator("#release-count").inner_text().replace(",","")))
+            browser.close()

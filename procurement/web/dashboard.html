@@ -104,6 +104,7 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <section class="panel"><h2>Notices by publication date</h2><label>Group dates<select id="date-group"><option value="">Daily</option><option value="week">Weekly, Monday start</option><option value="month">Monthly</option></select></label><div class="chart" id="dates"></div></section>
 <section class="panel"><h2>Notice tags</h2><p class="small">One notice can carry multiple tags.</p><div class="chart" id="tags"></div></section>
 </div>
+<section class="panel"><h2>Notice tag combinations</h2><p class="small">Each matching notice belongs to exactly one combination. Tags inside a combination are unordered and deduplicated. These counts sum to matching notices, unlike the overlapping single-tag chart.</p><button id="export-combinations" type="button">Export tag combinations CSV</button><div class="table-scroll"><table><thead><tr><th>Tag combination</th><th>Matching notices</th><th>Share of matching notices</th></tr></thead><tbody id="combinations"></tbody></table></div></section>
 <section class="panel">
 <h2>Matching notices</h2>
 <div class="table-scroll"><table aria-label="Matching notices"><thead><tr><th>Published UTC</th><th>Process ID</th><th>Notice ID</th><th>Tags</th></tr></thead><tbody id="notices"></tbody></table></div>
@@ -249,6 +250,18 @@ function chartCountRows() {
   return [...dates.map(([day,n])=>["publication",group||"day",...dateBucket(day,group),n,...context]),...tags.map(([tag,n])=>["tag",tag,"","",n,...context])];
 }
 id("export-aggregates").addEventListener("click",()=>downloadRows([["Series","Group or tag","Period start UTC","Period end UTC","Matching notices","Publication scope","History cutoff UTC","Sample SHA-256","Filter settings JSON"],...chartCountRows()],"procurement-chart-counts.csv"));
+function tagCombinations(rows) {
+  const groups=new Map();
+  for(const row of rows){const tags=[...new Set(row.tag)].sort(),key=JSON.stringify(tags);if(!groups.has(key))groups.set(key,{tags,count:0});groups.get(key).count++;}
+  return [...groups.values()].sort((a,b)=>b.count-a.count||JSON.stringify(a.tags).localeCompare(JSON.stringify(b.tags))).map(row=>({...row,share:row.count/rows.length}));
+}
+function drawCombinations(rows) {
+  id("export-combinations").disabled=!rows.length;
+  id("combinations").replaceChildren(...tagCombinations(rows).map(row=>{
+    const tr=document.createElement("tr");for(const value of [row.tags.map(tagLabel).join(" + ")||"No tags",row.count,(100*row.share).toFixed(2)+"%"]) {const td=document.createElement("td");td.textContent=value;tr.append(td);}return tr;
+  }));
+}
+id("export-combinations").addEventListener("click",()=>downloadRows([["Tags JSON","Matching notices","Share of matching notices","Sample SHA-256","Filter settings JSON"],...tagCombinations(visibleNotices).map(row=>[JSON.stringify(row.tags),row.count,row.share,sourceInfo.sha256,JSON.stringify(Object.fromEntries(filterNames.map(name=>[name,id(name).value])))])],"procurement-tag-combinations.csv"));
 function processSummaries(rows) {
   const groups=new Map();
   for(const row of rows){
@@ -412,7 +425,7 @@ function update() {
     return a.time.localeCompare(b.time) || a.id.localeCompare(b.id) || a.ocid.localeCompare(b.ocid);
   });
   currentPage = 0;
-  drawProcesses(filtered);
+  drawProcesses(filtered);drawCombinations(filtered);
   renderNotices();
   id("export").disabled = filtered.length === 0;
   id("export-aggregates").disabled = filtered.length === 0;

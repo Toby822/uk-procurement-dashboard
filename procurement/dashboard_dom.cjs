@@ -110,3 +110,9 @@ get('process-last').click();assert.equal(get('process-summary').children.length,
 assert(get('print-note').textContent.includes('1301–1311'));get('process-first').click();assert.equal(get('process-previous').disabled,true);
 get('process-last').click();get('tag').value='tender';run('update()');assert(get('process-summary-status').textContent.includes('Showing 1–'));get('reset').click();
 console.log('Process summary pagination reaches the complete ranked population and resets after filtering.');
+
+assert.equal(run('tagCombinations(visibleNotices).reduce((n,r)=>n+r.count,0)'),1400);
+assert.equal(run('tagCombinations(visibleNotices)[0].count'),778);
+const combinationFn=run('tagCombinations'),uniqueCombinations=combinationFn([{tag:['a','b','a']},{tag:['b','a']},{tag:[]}]);assert.equal(uniqueCombinations.length,2);assert.equal(uniqueCombinations[0].count,2);
+get('export-combinations').click();assert(downloaded.parts.join('').includes('Tags JSON'));get('exclude-tag').value='award';run('update()');assert.equal(run('tagCombinations(visibleNotices).some(row=>row.tags.includes("award"))'),false);get('reset').click();
+console.log('Tag combinations partition notices once and handle duplicate, reordered and empty tag sets.');
