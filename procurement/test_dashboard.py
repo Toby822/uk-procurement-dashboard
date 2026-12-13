@@ -551,3 +551,14 @@ class DashboardTest(unittest.TestCase):
             page.reload();self.assertEqual(page.locator("#release-view").input_value(),"latest")
             page.locator("#reset").click();self.assertEqual(page.locator("#release-count").inner_text(),"1,400")
             browser.close()
+
+    def test_history_diagnostics_respect_exact_cutoff(self):
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(args=["--no-sandbox"]);page=browser.new_page()
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.locator("#sample").click()
+            self.assertEqual(page.locator("#history-diagnostics tr").count(),page.locator("#history tr").count()-1)
+            page.locator("#history button").first.click()
+            self.assertEqual(page.locator("#history-diagnostics tr").count(),0)
+            self.assertTrue(page.locator("#export-history-diagnostics").is_disabled())
+            browser.close()

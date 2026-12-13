@@ -122,3 +122,8 @@ get('scope').value='cutoff';get('asof').value=run('notices[0].time.slice(0,-1)')
 const latestFn=run('latestAvailable'),past=[{ocid:'p',id:'a',time:'2025-01-01',tag:['tender']},{ocid:'p',id:'b',time:'2025-02-01',tag:['award']},{ocid:'p',id:'c',time:'2025-02-01',tag:['award']}];assert.equal(latestFn(past)[0].id,'c');assert.equal(latestFn(past).filter(r=>r.tag.includes('tender')).length,0);
 get('export-analysis').click();assert.equal(JSON.parse(downloaded.parts.join('')).filters['release-view'],'latest');get('reset').click();assert.equal(run('visibleNotices.length'),1400);
 console.log('Latest-release views choose a deterministic source row before filters and respect historical availability.');
+
+const historyFn=run('historyDiagnostics'),historyDifference=historyFn([{id:'a',time:'2025-01-01T00:00:00Z',tag:['a','b']},{id:'b',time:'2025-01-01T00:00:00Z',tag:['b','c','c']}]);assert.equal(historyDifference[0].hours,0);assert.deepEqual(Array.from(historyDifference[0].added),['c']);assert.deepEqual(Array.from(historyDifference[0].removed),['a']);
+get('sample').click();assert.equal(get('history-diagnostics').children.length,run('visibleHistory.length-1'));get('export-history-diagnostics').click();assert(downloaded.parts.join('').includes('Sample SHA-256'));
+get('history').children[0].children[0].children[0].click();assert.equal(get('history-diagnostics').children.length,0);assert.equal(get('export-history-diagnostics').disabled,true);get('reset').click();
+console.log('History diagnostics compare only consecutive cached releases at the exact process cutoff.');

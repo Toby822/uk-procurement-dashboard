@@ -120,6 +120,7 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <p id="history-status" class="small" aria-live="polite"></p>
 <table aria-label="Publication history"><thead><tr><th>Published UTC</th><th>Notice ID</th><th>Tags</th><th>Hours since previous cached release</th></tr></thead><tbody id="history"></tbody></table>
 </section>
+<section class="panel" style="margin-top:16px"><h2>Changes between cached process releases</h2><button id="export-history-diagnostics" type="button">Export history diagnostics CSV</button><p class="small">Compares consecutive releases in exact process history at its cutoff, independently of matching-table filters. Added/removed tags describe metadata differences, not inferred procurement stages. No predecessor outside the cache is assumed.</p><div class="table-scroll"><table><thead><tr><th>Previous notice ID</th><th>Current notice ID</th><th>Added tags</th><th>Removed tags</th><th>Cached gap hours</th></tr></thead><tbody id="history-diagnostics"></tbody></table></div></section>
 </main>
 <script>
 "use strict";
@@ -392,6 +393,19 @@ function dateBucket(day, group) {
   return [first.toISOString().slice(0,10),last.toISOString().slice(0,10)];
 }
 
+function historyDiagnostics(rows) {
+  return rows.slice(1).map((current,index)=>{
+    const previous=rows[index],before=new Set(previous.tag),after=new Set(current.tag);
+    return {previous,current,added:[...after].filter(tag=>!before.has(tag)).sort(),removed:[...before].filter(tag=>!after.has(tag)).sort(),hours:(Date.parse(current.time)-Date.parse(previous.time))/3600000};
+  });
+}
+function drawHistoryDiagnostics(rows) {
+  id("export-history-diagnostics").disabled=rows.length<2;
+  id("history-diagnostics").replaceChildren(...historyDiagnostics(rows).map(row=>{
+    const tr=document.createElement("tr");for(const value of [row.previous.id,row.current.id,row.added.join(", ")||"—",row.removed.join(", ")||"—",row.hours.toFixed(2)]){const td=document.createElement("td");td.textContent=value;tr.append(td);}return tr;
+  }));
+}
+id("export-history-diagnostics").addEventListener("click",()=>downloadRows([["Process ID","Previous notice ID","Previous publication UTC","Current notice ID","Current publication UTC","Added tags JSON","Removed tags JSON","Gap hours","History cutoff UTC","Sample SHA-256"],...historyDiagnostics(visibleHistory).map(row=>[row.current.ocid,row.previous.id,row.previous.time,row.current.id,row.current.time,JSON.stringify(row.added),JSON.stringify(row.removed),row.hours,id("asof").value,sourceInfo.sha256])],"procurement-history-diagnostics.csv"));
 function latestAvailable(rows) {
   const latest=new Map();
   for(const row of rows){const old=latest.get(row.ocid);if(!old||row.time>old.time||(row.time===old.time&&row.id>old.id))latest.set(row.ocid,row);}
@@ -457,7 +471,7 @@ function update() {
   }, tagLabel);
 
   const history = notices.filter(row => row.ocid === process && Date.parse(row.time) <= boundary);
-  visibleHistory = history;
+  visibleHistory = history;drawHistoryDiagnostics(history);
   const neighbours=historyNeighbours(process,boundary);
   id("earlier-cutoff").disabled=!neighbours.previous;
   id("later-cutoff").disabled=!neighbours.next;
