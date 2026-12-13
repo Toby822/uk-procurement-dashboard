@@ -136,3 +136,8 @@ get('scope').value='cutoff';run('update()');assert.equal(get('latest-week').disa
 get('asof').value=run('notices[0].time.slice(0,-1)');run('update()');get('latest-week').click();assert.equal(get('to').value,run('notices[0].time.slice(0,10)'));assert(run('visibleNotices.length')>0);assert(run('visibleNotices.every(r=>Date.parse(r.time)<=Date.parse(id("asof").value+"Z"))'));
 get('latest-month').click();const presetSpan=(Date.parse(get('to').value)-Date.parse(get('from').value))/86400000;assert.equal(presetSpan,29);get('reset').click();
 console.log('Latest-day presets anchor to the latest available historical publication and reject missing cutoffs.');
+
+get('reset').click();get('release-view').value='latest';get('release-view').handlers.change();assert.equal(get('release-count').textContent,'1,311');assert(location.hash.includes('release-view=latest'));
+get('release-view').value='';get('release-view').handlers.input();assert.equal(get('release-count').textContent,'1,400');
+for(const name of run('filterNames')){assert.equal(typeof get(name).handlers.input,'function',name);assert.equal(typeof get(name).handlers.change,'function',name);}
+console.log('Every declared filter responds to browser input/change events, including the latest-release selector.');
