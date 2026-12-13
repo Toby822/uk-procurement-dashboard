@@ -579,3 +579,18 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(page.locator("#release-count").inner_text(),expected)
             self.assertTrue(page.locator("#undo-filters").is_disabled())
             browser.close()
+
+    def test_latest_sample_days_anchor_to_history_scope(self):
+        with sqlite3.connect(DB) as db:
+            cutoff,=db.execute("SELECT MIN(published) FROM release").fetchone()
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(args=["--no-sandbox"]);page=browser.new_page()
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.locator("#scope").select_option("cutoff")
+            self.assertTrue(page.locator("#latest-week").is_disabled())
+            page.locator("#asof").fill(cutoff[:19]);page.locator("#latest-week").click()
+            self.assertEqual(page.locator("#to").input_value(),cutoff[:10])
+            self.assertGreater(int(page.locator("#release-count").inner_text().replace(",","")),0)
+            page.locator("#latest-month").click()
+            self.assertEqual((datetime.fromisoformat(page.locator("#to").input_value())-datetime.fromisoformat(page.locator("#from").input_value())).days,29)
+            browser.close()

@@ -440,6 +440,7 @@ function update() {
   const historical = id("scope").value === "cutoff";
   const missingCutoff = historical && !cutoff;
   const available=notices.filter(row=>!historical||(!missingCutoff&&Date.parse(row.time)<=boundary));
+  id("latest-week").disabled=id("latest-month").disabled=!available.length;
   const population=id("release-view").value==="latest"?latestAvailable(available):available;
   let filtered = population.filter(row => {
     const day = row.time.slice(0, 10);
@@ -517,8 +518,11 @@ id("reset").addEventListener("click", () => {
   update();
 });
 function latestDays(days) {
-  if (!notices.length) return;
-  const last = notices[notices.length - 1].time.slice(0, 10);
+  const historical=id("scope").value==="cutoff",cutoff=id("asof").value;
+  if(historical&&!cutoff)return;
+  const available=notices.filter(row=>!historical||Date.parse(row.time)<=Date.parse(cutoff+"Z"));
+  if(!available.length)return;
+  const last = available[available.length - 1].time.slice(0, 10);
   const first = new Date(last + "T00:00:00Z");
   first.setUTCDate(first.getUTCDate() - days + 1);
   id("from").value = first.toISOString().slice(0, 10);

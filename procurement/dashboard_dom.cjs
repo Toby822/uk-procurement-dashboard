@@ -131,3 +131,8 @@ console.log('History diagnostics compare only consecutive cached releases at the
 get('tag').value='tender';run('update()');get('sort').value='latest';run('update()');run('update()');get('undo-filters').click();assert.equal(get('tag').value,'tender');assert.equal(get('sort').value,'');assert.equal(get('undo-filters').disabled,true);
 get('scope').value='cutoff';get('asof').value='2025-07-01T00:00:00';run('update()');get('reset').click();get('undo-filters').click();assert.equal(get('scope').value,'cutoff');assert.equal(get('asof').value,'2025-07-01T00:00:00');assert(run('visibleNotices.every(r=>Date.parse(r.time)<=Date.parse(id("asof").value+"Z"))'));get('reset').click();
 console.log('One-step undo restores complete filter context and cutoff guards without recording duplicate events.');
+
+get('scope').value='cutoff';run('update()');assert.equal(get('latest-week').disabled,true);
+get('asof').value=run('notices[0].time.slice(0,-1)');run('update()');get('latest-week').click();assert.equal(get('to').value,run('notices[0].time.slice(0,10)'));assert(run('visibleNotices.length')>0);assert(run('visibleNotices.every(r=>Date.parse(r.time)<=Date.parse(id("asof").value+"Z"))'));
+get('latest-month').click();const presetSpan=(Date.parse(get('to').value)-Date.parse(get('from').value))/86400000;assert.equal(presetSpan,29);get('reset').click();
+console.log('Latest-day presets anchor to the latest available historical publication and reject missing cutoffs.');
