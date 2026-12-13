@@ -81,3 +81,5 @@ To redraw the saved figure, install `requirements-plots.txt` and run `python -m 
 
 
 
+
+Process-frequency diagnostics group each matching process by its matching release count. Process and notice totals are conserved across buckets. CSV retains full-precision shares, the sample fingerprint and current filters. Counts refer only to the selected cached metadata.

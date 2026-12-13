@@ -109,6 +109,7 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <div class="table-scroll"><table aria-label="Matching notices"><thead><tr><th>Published UTC</th><th>Process ID</th><th>Notice ID</th><th>Tags</th></tr></thead><tbody id="notices"></tbody></table></div>
 <nav class="pagination" aria-label="Notice pages"><label>Notices per page<select id="page-size"><option value="">25</option><option value="50">50</option><option value="100">100</option></select></label><button id="first-page" type="button">First page</button><button id="previous" type="button">Previous</button><span id="page-status" role="status"></span><button id="next" type="button">Next</button><button id="last-page" type="button">Last page</button></nav>
 </section>
+<section class="panel" style="margin-top:16px"><h2>Matching release counts per process</h2><p class="small">Each process belongs to one bucket according to its matching cached release count. This describes the current filtered sample, not complete process histories.</p><button id="export-frequency" type="button">Export process frequency CSV</button><div class="table-scroll"><table><thead><tr><th>Matching releases per process</th><th>Processes</th><th>Matching releases</th><th>Share of matching processes</th></tr></thead><tbody id="frequency"></tbody></table></div></section>
 <section class="panel" style="margin-top:16px"><h2>Matching process overview</h2><button id="export-processes" type="button">Export process summary CSV</button><p id="process-summary-status" class="small"></p><p class="small">Counts and first/last publications cover only the matching cached releases. Select a process to inspect it. Summary export includes every matching process.</p><div class="table-scroll"><table><thead><tr><th>Process ID</th><th>Matching releases</th><th>First matching publication UTC</th><th>Last matching publication UTC</th></tr></thead><tbody id="process-summary"></tbody></table></div></section>
 <section class="panel" style="margin-top:16px">
 <h2>Publication history</h2>
@@ -257,8 +258,19 @@ function processSummaries(rows) {
   }
   return [...groups.values()].sort((a,b)=>b.count-a.count||a.ocid.localeCompare(b.ocid));
 }
+function processFrequency(processes) {
+  const tally=new Map();for(const row of processes)tally.set(row.count,(tally.get(row.count)||0)+1);
+  return [...tally].sort((a,b)=>a[0]-b[0]).map(([releases,processesInBucket])=>({releases,processes:processesInBucket,total:releases*processesInBucket,share:processes.length?processesInBucket/processes.length:0}));
+}
+function drawFrequency() {
+  id("export-frequency").disabled=!visibleProcesses.length;
+  id("frequency").replaceChildren(...processFrequency(visibleProcesses).map(row=>{
+    const tr=document.createElement("tr");for(const value of [row.releases,row.processes,row.total,(100*row.share).toFixed(2)+"%"]) {const td=document.createElement("td");td.textContent=value;tr.append(td);}return tr;
+  }));
+}
+id("export-frequency").addEventListener("click",()=>downloadRows([["Matching releases per process","Processes","Matching releases","Share of matching processes","Sample SHA-256","Filter settings JSON"],...processFrequency(visibleProcesses).map(row=>[row.releases,row.processes,row.total,row.share,sourceInfo.sha256,JSON.stringify(Object.fromEntries(filterNames.map(name=>[name,id(name).value])))])],"procurement-process-frequency.csv"));
 function drawProcesses(rows) {
-  visibleProcesses=processSummaries(rows);
+  visibleProcesses=processSummaries(rows);drawFrequency();
   id("export-processes").disabled=!visibleProcesses.length;
   id("process-summary-status").textContent=`${visibleProcesses.length} matching processes. Showing up to 20, ordered by matching release count.`;
   id("process-summary").replaceChildren(...visibleProcesses.slice(0,20).map(row=>{

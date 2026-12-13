@@ -503,3 +503,13 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(page.locator("#process").input_value(),selected)
             self.assertTrue(all(x==selected for x in page.locator("#notices button").all_text_contents()))
             browser.close()
+
+    def test_process_frequency_conserves_filtered_counts(self):
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(args=["--no-sandbox"]);page=browser.new_page()
+            page.goto(DASHBOARD.resolve().as_uri())
+            self.assertEqual(sum(int(x) for x in page.locator("#frequency td:nth-child(2)").all_text_contents()),1311)
+            self.assertEqual(sum(int(x) for x in page.locator("#frequency td:nth-child(3)").all_text_contents()),1400)
+            page.locator("#tag").select_option("tender")
+            self.assertEqual(sum(int(x) for x in page.locator("#frequency td:nth-child(3)").all_text_contents()),int(page.locator("#release-count").inner_text().replace(",","")))
+            browser.close()

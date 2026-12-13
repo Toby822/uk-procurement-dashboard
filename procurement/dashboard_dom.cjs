@@ -100,3 +100,8 @@ get('reset').click();const selectedProcess=get('notices').children[0].children[1
 get('notices').children[0].children[1].children[0].click();assert.equal(get('process-match').value,'exact');
 assert(run('visibleNotices.every(row=>row.ocid===id("process").value)'));assert.equal(get('process').value,selectedProcess);get('reset').click();
 console.log('Notice process links select exact identity consistently with process summaries.');
+
+const frequency=run('processFrequency(visibleProcesses)');assert.equal(frequency.reduce((n,r)=>n+r.processes,0),1311);assert.equal(frequency.reduce((n,r)=>n+r.total,0),1400);
+assert.equal(frequency.find(r=>r.releases===1).processes,1235);get('export-frequency').click();assert(downloaded.parts.join('').includes('Sample SHA-256'));
+get('notice').value='no-such-notice';run('update()');assert.equal(get('frequency').children.length,0);assert.equal(get('export-frequency').disabled,true);get('reset').click();
+console.log('Process-frequency buckets partition matching processes and conserve release totals.');
