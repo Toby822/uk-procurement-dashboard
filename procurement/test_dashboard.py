@@ -491,3 +491,15 @@ class DashboardTest(unittest.TestCase):
             self.assertTrue(document.startswith(b"%PDF-"))
             self.assertGreater(len(document),1000)
             browser.close()
+
+
+    def test_notice_process_link_uses_exact_matching(self):
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(args=["--no-sandbox"]);page=browser.new_page()
+            page.goto(DASHBOARD.resolve().as_uri())
+            selected=page.locator("#notices button").first.inner_text()
+            page.locator("#notices button").first.click()
+            self.assertEqual(page.locator("#process-match").input_value(),"exact")
+            self.assertEqual(page.locator("#process").input_value(),selected)
+            self.assertTrue(all(x==selected for x in page.locator("#notices button").all_text_contents()))
+            browser.close()

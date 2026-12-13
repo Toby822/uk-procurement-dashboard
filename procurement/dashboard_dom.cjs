@@ -94,3 +94,9 @@ console.log('Aggregate exports conserve publication counts and retain overlappin
 let printCalls=0;context.window.print=()=>printCalls++;get('print-view').click();assert.equal(printCalls,1);
 get('next').click();assert(get('print-note').textContent.includes('26–50'));assert(get('print-note').textContent.includes('not just this notice page'));get('first-page').click();
 console.log('Print reports retain the current notice-page boundary and distinguish complete chart totals.');
+
+
+get('reset').click();const selectedProcess=get('notices').children[0].children[1].children[0].textContent;
+get('notices').children[0].children[1].children[0].click();assert.equal(get('process-match').value,'exact');
+assert(run('visibleNotices.every(row=>row.ocid===id("process").value)'));assert.equal(get('process').value,selectedProcess);get('reset').click();
+console.log('Notice process links select exact identity consistently with process summaries.');

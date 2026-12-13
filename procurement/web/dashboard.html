@@ -177,7 +177,7 @@ function renderNotices() {
         const button = document.createElement("button");
         button.className = "process-link";
         button.textContent = value;
-        button.addEventListener("click", () => { id("process").value = row.ocid; update(); });
+        button.addEventListener("click", () => { id("process").value = row.ocid; id("process-match").value="exact"; update(); });
         td.append(button);
       } else td.textContent = value;
       tr.append(td);
@@ -475,6 +475,7 @@ update();
 </script>
 </body>
 </html>
+
 
 
 
