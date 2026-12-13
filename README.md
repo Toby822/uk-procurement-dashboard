@@ -89,3 +89,5 @@ Tag-combination diagnostics count each matching notice exactly once, grouping un
 Latest available release per process chooses one cached release at the publication-scope cutoff before applying date, tag, notice and activity filters. Equal publication times use the lexicographically greatest notice ID. Older matching releases never replace a newer non-matching release. This bookmarked view does not merge fields or imply complete process state; exact process history remains unchanged.
 
 Cached-history diagnostics show tag-set additions/removals and elapsed hours between consecutive releases of the exact process at its cutoff. CSV preserves both source notice IDs, publication times, full-precision gaps, cutoff and sample fingerprint. These are metadata differences, not stage transitions or evidence of continuous coverage.
+
+Undo last filter change restores one previous filter configuration, including the historical scope and cutoff. It also reverses Clear filters or a chart/process drilldown. Duplicate browser input/change events do not overwrite the saved configuration. Undo is page-local, does not modify cached records and is cleared after use or reload.

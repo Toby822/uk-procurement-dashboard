@@ -562,3 +562,20 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(page.locator("#history-diagnostics tr").count(),0)
             self.assertTrue(page.locator("#export-history-diagnostics").is_disabled())
             browser.close()
+
+    def test_filter_undo_restores_context_after_reset(self):
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(args=["--no-sandbox"]);page=browser.new_page()
+            page.goto(DASHBOARD.resolve().as_uri())
+            self.assertTrue(page.locator("#undo-filters").is_disabled())
+            page.locator("#tag").select_option("tender")
+            page.locator("#scope").select_option("cutoff")
+            page.locator("#asof").fill("2025-07-01T00:00")
+            expected=page.locator("#release-count").inner_text()
+            page.locator("#reset").click();page.locator("#undo-filters").click()
+            self.assertEqual(page.locator("#tag").input_value(),"tender")
+            self.assertEqual(page.locator("#scope").input_value(),"cutoff")
+            self.assertEqual(page.locator("#asof").input_value(),"2025-07-01T00:00")
+            self.assertEqual(page.locator("#release-count").inner_text(),expected)
+            self.assertTrue(page.locator("#undo-filters").is_disabled())
+            browser.close()

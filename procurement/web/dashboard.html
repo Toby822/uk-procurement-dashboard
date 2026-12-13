@@ -86,6 +86,7 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <label>Process ID <input id="process" type="text" spellcheck="false" placeholder="e.g. ocds-h6vhtk-029897"></label>
 <button id="latest-week" type="button">Latest 7 sample days</button>
 <button id="latest-month" type="button">Latest 30 sample days</button>
+<button id="undo-filters" type="button">Undo last filter change</button>
 <button id="reset" type="button">Clear filters</button>
 <button id="export" type="button">Export filtered CSV</button>
 <button id="export-aggregates" type="button">Export chart counts CSV</button>
@@ -411,7 +412,17 @@ function latestAvailable(rows) {
   for(const row of rows){const old=latest.get(row.ocid);if(!old||row.time>old.time||(row.time===old.time&&row.id>old.id))latest.set(row.ocid,row);}
   return [...latest.values()];
 }
+let lastFilters=null,undoFilters=null;
+id("undo-filters").addEventListener("click",()=>{
+  if(!undoFilters)return;
+  const target=undoFilters;undoFilters=null;lastFilters={...target};
+  for(const name of filterNames)id(name).value=target[name];
+  update();
+});
 function update() {
+  const current=Object.fromEntries(filterNames.map(name=>[name,id(name).value]));
+  if(lastFilters&&JSON.stringify(current)!==JSON.stringify(lastFilters))undoFilters={...lastFilters};
+  lastFilters=current;id("undo-filters").disabled=!undoFilters;
   saveView();
   drawActiveFilters();
   const first = id("from").value;

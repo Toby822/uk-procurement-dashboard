@@ -127,3 +127,7 @@ const historyFn=run('historyDiagnostics'),historyDifference=historyFn([{id:'a',t
 get('sample').click();assert.equal(get('history-diagnostics').children.length,run('visibleHistory.length-1'));get('export-history-diagnostics').click();assert(downloaded.parts.join('').includes('Sample SHA-256'));
 get('history').children[0].children[0].children[0].click();assert.equal(get('history-diagnostics').children.length,0);assert.equal(get('export-history-diagnostics').disabled,true);get('reset').click();
 console.log('History diagnostics compare only consecutive cached releases at the exact process cutoff.');
+
+get('tag').value='tender';run('update()');get('sort').value='latest';run('update()');run('update()');get('undo-filters').click();assert.equal(get('tag').value,'tender');assert.equal(get('sort').value,'');assert.equal(get('undo-filters').disabled,true);
+get('scope').value='cutoff';get('asof').value='2025-07-01T00:00:00';run('update()');get('reset').click();get('undo-filters').click();assert.equal(get('scope').value,'cutoff');assert.equal(get('asof').value,'2025-07-01T00:00:00');assert(run('visibleNotices.every(r=>Date.parse(r.time)<=Date.parse(id("asof").value+"Z"))'));get('reset').click();
+console.log('One-step undo restores complete filter context and cutoff guards without recording duplicate events.');
