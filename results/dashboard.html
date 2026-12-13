@@ -110,7 +110,7 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <nav class="pagination" aria-label="Notice pages"><label>Notices per page<select id="page-size"><option value="">25</option><option value="50">50</option><option value="100">100</option></select></label><button id="first-page" type="button">First page</button><button id="previous" type="button">Previous</button><span id="page-status" role="status"></span><button id="next" type="button">Next</button><button id="last-page" type="button">Last page</button></nav>
 </section>
 <section class="panel" style="margin-top:16px"><h2>Matching release counts per process</h2><p class="small">Each process belongs to one bucket according to its matching cached release count. This describes the current filtered sample, not complete process histories.</p><button id="export-frequency" type="button">Export process frequency CSV</button><div class="table-scroll"><table><thead><tr><th>Matching releases per process</th><th>Processes</th><th>Matching releases</th><th>Share of matching processes</th></tr></thead><tbody id="frequency"></tbody></table></div></section>
-<section class="panel" style="margin-top:16px"><h2>Matching process overview</h2><button id="export-processes" type="button">Export process summary CSV</button><p id="process-summary-status" class="small"></p><p class="small">Counts and first/last publications cover only the matching cached releases. Select a process to inspect it. Summary export includes every matching process.</p><div class="table-scroll"><table><thead><tr><th>Process ID</th><th>Matching releases</th><th>First matching publication UTC</th><th>Last matching publication UTC</th></tr></thead><tbody id="process-summary"></tbody></table></div></section>
+<section class="panel" style="margin-top:16px"><h2>Matching process overview</h2><button id="export-processes" type="button">Export process summary CSV</button><nav class="pagination" aria-label="Process summary pages"><button id="process-first" type="button">First process page</button><button id="process-previous" type="button">Previous process page</button><button id="process-next" type="button">Next process page</button><button id="process-last" type="button">Last process page</button></nav><p id="process-summary-status" class="small"></p><p class="small">Counts and first/last publications cover only the matching cached releases. Select a process to inspect it. Summary export includes every matching process.</p><div class="table-scroll"><table><thead><tr><th>Process ID</th><th>Matching releases</th><th>First matching publication UTC</th><th>Last matching publication UTC</th></tr></thead><tbody id="process-summary"></tbody></table></div></section>
 <section class="panel" style="margin-top:16px">
 <h2>Publication history</h2>
 <div class="history-controls"><label>As of (UTC) <input id="asof" type="datetime-local" step="1"></label><button id="earlier-cutoff" type="button">Previous cached publication</button><button id="later-cutoff" type="button">Next cached publication</button><button id="sample" type="button">Load a sample process</button><button id="clear-cutoff" type="button">Show all cached history</button><button id="export-history" type="button">Export history CSV</button></div>
@@ -188,7 +188,7 @@ function renderNotices() {
   id("page-status").textContent = page.length
     ? `${fmt.format(start + 1)}–${fmt.format(start + page.length)} of ${fmt.format(visibleNotices.length)} notices`
     : "No matching notices";
-  id("print-note").textContent=`Printed matching-notice page: ${id("page-status").textContent}. Process overview shows up to 20 processes. Charts and headline totals cover all matching cached releases, not just this notice page. Publication history uses the exact process and its cutoff.`;
+  id("print-note").textContent=`Printed matching-notice page: ${id("page-status").textContent}. Process overview: ${id("process-summary-status").textContent} Charts and headline totals cover all matching cached releases, not just this notice page. Publication history uses the exact process and its cutoff.`;
   id("first-page").disabled = currentPage === 0;
   id("last-page").disabled = start + pageSize() >= visibleNotices.length;
   id("previous").disabled = currentPage === 0;
@@ -269,17 +269,29 @@ function drawFrequency() {
   }));
 }
 id("export-frequency").addEventListener("click",()=>downloadRows([["Matching releases per process","Processes","Matching releases","Share of matching processes","Sample SHA-256","Filter settings JSON"],...processFrequency(visibleProcesses).map(row=>[row.releases,row.processes,row.total,row.share,sourceInfo.sha256,JSON.stringify(Object.fromEntries(filterNames.map(name=>[name,id(name).value])))])],"procurement-process-frequency.csv"));
+let processPage=0;
 function drawProcesses(rows) {
   visibleProcesses=processSummaries(rows);drawFrequency();
   id("export-processes").disabled=!visibleProcesses.length;
-  id("process-summary-status").textContent=`${visibleProcesses.length} matching processes. Showing up to 20, ordered by matching release count.`;
-  id("process-summary").replaceChildren(...visibleProcesses.slice(0,20).map(row=>{
+  processPage=0;drawProcessPage();
+}
+function drawProcessPage() {
+  const first=processPage*20,shown=visibleProcesses.slice(first,first+20);
+  id("process-first").disabled=id("process-previous").disabled=processPage===0;
+  id("process-last").disabled=id("process-next").disabled=first+20>=visibleProcesses.length;
+  id("process-summary-status").textContent=`${visibleProcesses.length} matching processes. Showing ${shown.length?first+1:0}–${first+shown.length}, ordered by matching release count.`;
+  id("process-summary").replaceChildren(...shown.map(row=>{
     const tr=document.createElement("tr"),td=document.createElement("td"),button=document.createElement("button");
     button.type="button";button.className="process-link";button.textContent=row.ocid;
     button.addEventListener("click",()=>{id("process").value=row.ocid;id("process-match").value="exact";update();});td.append(button);tr.append(td);
     for(const value of [row.count,row.first,row.last]){const cell=document.createElement("td");cell.textContent=value;tr.append(cell);}return tr;
   }));
 }
+for(const [name,step] of [["process-first","first"],["process-previous","previous"],["process-next","next"],["process-last","last"]])id(name).addEventListener("click",()=>{
+  const last=Math.max(0,Math.ceil(visibleProcesses.length/20)-1);
+  processPage=step==="first"?0:step==="last"?last:Math.max(0,Math.min(last,processPage+(step==="next"?1:-1)));
+  drawProcessPage();renderNotices();
+});
 id("export-processes").addEventListener("click",()=>downloadRows([["Process ID","Matching releases","First matching publication UTC","Last matching publication UTC"],...visibleProcesses.map(row=>[row.ocid,row.count,row.first,row.last])],"procurement-processes.csv"));
 const filterLabels={from:"From date",to:"To date",tag:"Notice tag",process:"Process ID",notice:"Notice ID",sort:"Sort", "process-match":"Process matching",activity:"Process activity","page-size":"Page size","date-group":"Date grouping",scope:"Publication scope","exclude-tag":"Excluded tag",asof:"History cutoff UTC"};
 function drawActiveFilters() {

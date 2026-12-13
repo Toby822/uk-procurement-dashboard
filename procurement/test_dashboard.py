@@ -513,3 +513,16 @@ class DashboardTest(unittest.TestCase):
             page.locator("#tag").select_option("tender")
             self.assertEqual(sum(int(x) for x in page.locator("#frequency td:nth-child(3)").all_text_contents()),int(page.locator("#release-count").inner_text().replace(",","")))
             browser.close()
+
+    def test_process_pagination_reaches_last_rank(self):
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(args=["--no-sandbox"]);page=browser.new_page(viewport={"width":390,"height":844})
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.locator("#process-last").click()
+            self.assertEqual(page.locator("#process-summary tr").count(),11)
+            self.assertIn("1301–1311",page.locator("#process-summary-status").inner_text())
+            self.assertTrue(page.locator("#process-next").is_disabled())
+            page.locator("#tag").select_option("tender")
+            self.assertIn("Showing 1–",page.locator("#process-summary-status").inner_text())
+            self.assertEqual(page.evaluate("document.documentElement.scrollWidth"),390)
+            browser.close()

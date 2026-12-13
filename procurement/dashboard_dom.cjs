@@ -105,3 +105,8 @@ const frequency=run('processFrequency(visibleProcesses)');assert.equal(frequency
 assert.equal(frequency.find(r=>r.releases===1).processes,1235);get('export-frequency').click();assert(downloaded.parts.join('').includes('Sample SHA-256'));
 get('notice').value='no-such-notice';run('update()');assert.equal(get('frequency').children.length,0);assert.equal(get('export-frequency').disabled,true);get('reset').click();
 console.log('Process-frequency buckets partition matching processes and conserve release totals.');
+
+get('process-last').click();assert.equal(get('process-summary').children.length,11);assert.equal(get('process-next').disabled,true);assert(get('process-summary-status').textContent.includes('1301–1311'));
+assert(get('print-note').textContent.includes('1301–1311'));get('process-first').click();assert.equal(get('process-previous').disabled,true);
+get('process-last').click();get('tag').value='tender';run('update()');assert(get('process-summary-status').textContent.includes('Showing 1–'));get('reset').click();
+console.log('Process summary pagination reaches the complete ranked population and resets after filtering.');
