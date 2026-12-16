@@ -141,3 +141,8 @@ get('reset').click();get('release-view').value='latest';get('release-view').hand
 get('release-view').value='';get('release-view').handlers.input();assert.equal(get('release-count').textContent,'1,400');
 for(const name of run('filterNames')){assert.equal(typeof get(name).handlers.input,'function',name);assert.equal(typeof get(name).handlers.change,'function',name);}
 console.log('Every declared filter responds to browser input/change events, including the latest-release selector.');
+
+
+get('reset').click();get('release-view').value='latest';run('update()');
+for(const group of ['', 'week', 'month']){get('date-group').value=group;run('update()');const dateLabels=get('dates').children.map(row=>row.children[0].textContent);assert.deepEqual(dateLabels,dateLabels.slice().sort());}
+get('reset').click();console.log('Latest-release publication charts retain chronological order at every date grouping.');

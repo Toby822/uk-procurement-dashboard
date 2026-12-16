@@ -474,7 +474,7 @@ function update() {
     : missingCutoff ? "Set As of (UTC) in Publication history to view matching notices at that cutoff."
     : filtered.length ? "" : "No notices match these filters.";
   const dateGroup = id("date-group").value;
-  chart(id("dates"), [...counts(filtered, row => [dateBucket(row.time.slice(0,10), dateGroup)[0]])], day => {
+  chart(id("dates"), [...counts(filtered, row => [dateBucket(row.time.slice(0,10), dateGroup)[0]])].sort((a,b)=>a[0].localeCompare(b[0])), day => {
     const [first,last] = dateBucket(day,dateGroup);
     id("from").value = first; id("to").value = last; update();
   }, day => { const [first,last] = dateBucket(day,dateGroup); return first === last ? first : `${first} to ${last}`; });
@@ -549,6 +549,7 @@ update();
 </script>
 </body>
 </html>
+
 
 
 

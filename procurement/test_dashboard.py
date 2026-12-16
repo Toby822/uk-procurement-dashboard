@@ -594,3 +594,15 @@ class DashboardTest(unittest.TestCase):
             page.locator("#latest-month").click()
             self.assertEqual((datetime.fromisoformat(page.locator("#to").input_value())-datetime.fromisoformat(page.locator("#from").input_value())).days,29)
             browser.close()
+
+
+    def test_latest_release_date_chart_is_chronological(self):
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(args=["--no-sandbox"]);page=browser.new_page()
+            page.goto(DASHBOARD.resolve().as_uri());page.locator("#release-view").select_option("latest")
+            for group in ["","week","month"]:
+                page.locator("#date-group").select_option(group)
+                labels=page.locator("#dates button").all_text_contents()
+                self.assertEqual(labels,sorted(labels))
+                self.assertEqual(sum(int(x.replace(",","")) for x in page.locator("#dates .row span").all_text_contents()),1311)
+            browser.close()
