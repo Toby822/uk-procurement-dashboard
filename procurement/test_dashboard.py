@@ -693,3 +693,22 @@ class DashboardTest(unittest.TestCase):
             self.assertLessEqual(bounds["x"]+bounds["width"],390)
             self.assertEqual(page.evaluate("document.documentElement.scrollWidth"),390)
             browser.close()
+
+    def test_shortlist_persists_ids_but_counts_only_matching_releases(self):
+        with sqlite3.connect(DB) as db:
+            processes=[row[0] for row in db.execute("SELECT DISTINCT ocid FROM release ORDER BY ocid LIMIT 2")]
+            expected=sum(db.execute("SELECT COUNT(*) FROM release WHERE ocid=?",(process,)).fetchone()[0] for process in processes)
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(args=["--no-sandbox"]);page=browser.new_page()
+            page.goto(DASHBOARD.resolve().as_uri())
+            for process in processes:
+                page.locator("#process").fill(process);page.locator("#process-match").select_option("exact")
+                page.locator("#notices .notice-link").first.click();page.locator("#shortlist-add").click()
+                page.locator("#reset").click()
+            self.assertEqual(page.locator("#shortlist tr").count(),2)
+            self.assertEqual(sum(int(x) for x in page.locator("#shortlist td:nth-child(2)").all_text_contents()),expected)
+            page.locator("#notice").fill("no-such-notice")
+            self.assertEqual(page.locator("#shortlist tr").count(),2)
+            self.assertTrue(all(x=="0" for x in page.locator("#shortlist td:nth-child(2)").all_text_contents()))
+            page.locator("#shortlist-clear").click();self.assertEqual(page.locator("#shortlist tr").count(),0)
+            browser.close()
