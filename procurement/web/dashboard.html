@@ -81,6 +81,7 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <label>Process activity <select id="activity"><option value="">All processes</option><option value="repeat">Multiple matching notices</option></select></label>
 <label>Notice tag <select id="tag"><option value="">All tags</option></select></label>
 <label>Exclude tag<select id="exclude-tag"><option value="">No excluded tag</option></select></label>
+<label>Notice matching<select id="notice-match"><option value="">Contains</option><option value="exact">Exact ID</option></select></label>
 <label>Notice ID <input id="notice" type="text" spellcheck="false" placeholder="Find a notice ID"></label>
 <label>Process matching <select id="process-match"><option value="">Contains</option><option value="exact">Exact ID</option></select></label>
 <label>Process ID <input id="process" type="text" spellcheck="false" placeholder="e.g. ocds-h6vhtk-029897"></label>
@@ -231,7 +232,7 @@ function downloadRows(rows,filename) {
 id("export").addEventListener("click", () => downloadCsv(visibleNotices, "procurement-notices.csv"));
 id("export-history").addEventListener("click", () => downloadCsv(visibleHistory, "procurement-history.csv"));
 
-const filterNames = ["from", "to", "tag", "process", "notice", "sort", "process-match", "activity", "page-size", "date-group", "scope", "exclude-tag", "asof", "release-view"];
+const filterNames = ["from", "to", "tag", "process", "notice", "sort", "process-match", "activity", "page-size", "date-group", "scope", "exclude-tag", "asof", "release-view", "notice-match"];
 
 id("export-analysis").addEventListener("click", () => {
   const payload = {
@@ -309,7 +310,7 @@ for(const [name,step] of [["process-first","first"],["process-previous","previou
   drawProcessPage();renderNotices();
 });
 id("export-processes").addEventListener("click",()=>downloadRows([["Process ID","Matching releases","First matching publication UTC","Last matching publication UTC"],...visibleProcesses.map(row=>[row.ocid,row.count,row.first,row.last])],"procurement-processes.csv"));
-const filterLabels={from:"From date",to:"To date",tag:"Notice tag",process:"Process ID",notice:"Notice ID",sort:"Sort", "process-match":"Process matching",activity:"Process activity","page-size":"Page size","date-group":"Date grouping",scope:"Publication scope","exclude-tag":"Excluded tag","release-view":"Release view",asof:"History cutoff UTC"};
+const filterLabels={from:"From date",to:"To date",tag:"Notice tag",process:"Process ID",notice:"Notice ID","notice-match":"Notice matching",sort:"Sort", "process-match":"Process matching",activity:"Process activity","page-size":"Page size","date-group":"Date grouping",scope:"Publication scope","exclude-tag":"Excluded tag","release-view":"Release view",asof:"History cutoff UTC"};
 function drawActiveFilters() {
   const active=filterNames.filter(name=>id(name).value);
   id("filter-summary").textContent=active.length?active.map(name=>`${filterLabels[name]}: ${id(name).value}`).join(" | "):"No active filters. All cached notices are included.";
@@ -323,7 +324,7 @@ function validatedAnalysisFilters(payload) {
   if(payload?.schema_version!==1||payload?.sample?.sha256!==sourceInfo.sha256)throw new Error("This file uses a different or unidentified notice sample.");
   const filters=payload.filters;
   if(!filters||typeof filters!=="object"||Array.isArray(filters)||Object.keys(filters).some(name=>!filterNames.includes(name)))throw new Error("Unsupported filter settings.");
-  const choices={tag:["",...distinctTags],"exclude-tag":["",...distinctTags],sort:["","latest","process"],"process-match":["","exact"],activity:["","repeat"],"page-size":["","50","100"],"date-group":["","week","month"],scope:["","cutoff"],"release-view":["","latest"]};
+  const choices={tag:["",...distinctTags],"exclude-tag":["",...distinctTags],sort:["","latest","process"],"process-match":["","exact"],"notice-match":["","exact"],activity:["","repeat"],"page-size":["","50","100"],"date-group":["","week","month"],scope:["","cutoff"],"release-view":["","latest"]};
   const values=Object.fromEntries(filterNames.map(name=>[name,filters[name]??""]));
   const validDate=value=>Number(value.slice(0,4))>=1&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+"T00:00:00Z"))&&new Date(value+"T00:00:00Z").toISOString().slice(0,10)===value;
   for(const [name,value] of Object.entries(values)) {
@@ -446,7 +447,7 @@ function update() {
     const day = row.time.slice(0, 10);
     return !invalidRange && !missingCutoff && (!historical || Date.parse(row.time) <= boundary) && (!first || day >= first) && (!last || day <= last) &&
       (!tag || row.tag.includes(tag)) && (!excludedTag || !row.tag.includes(excludedTag)) && (!process || (id("process-match").value === "exact" ? row.ocid.toLowerCase() === process : row.ocid.toLowerCase().includes(process))) &&
-      (!notice || row.id.toLowerCase().includes(notice));
+      (!notice || (id("notice-match").value==="exact"?row.id.toLowerCase()===notice:row.id.toLowerCase().includes(notice)));
   });
   if (id("activity").value === "repeat") {
     const totals = counts(filtered, row => [row.ocid]);

@@ -146,3 +146,7 @@ console.log('Every declared filter responds to browser input/change events, incl
 get('reset').click();get('release-view').value='latest';run('update()');
 for(const group of ['', 'week', 'month']){get('date-group').value=group;run('update()');const dateLabels=get('dates').children.map(row=>row.children[0].textContent);assert.deepEqual(dateLabels,dateLabels.slice().sort());}
 get('reset').click();console.log('Latest-release publication charts retain chronological order at every date grouping.');
+
+const exactNotice=run('notices[0].id');get('notice').value=exactNotice.toUpperCase();get('notice-match').value='exact';get('notice-match').handlers.change();assert(run('visibleNotices.length')>0);assert(run('visibleNotices.every(row=>row.id.toLowerCase()===id("notice").value.toLowerCase())'));
+get('notice').value=exactNotice.slice(0,-1);get('notice').handlers.input();assert.equal(get('release-count').textContent,'0');get('reset').click();assert.equal(get('notice-match').value,'');
+console.log('Exact notice-ID search rejects partial identifiers and participates in reset/bookmark state.');

@@ -94,3 +94,5 @@ Undo last filter change restores one previous filter configuration, including th
 
 
 Publication charts always order UTC buckets chronologically, including the latest-release-per-process view. Notice-table sorting remains independent of chart order.
+
+Notice matching offers case-insensitive Contains or Exact ID search. Exact search excludes partial identifiers, remains scoped by the other filters, and is included in bookmarks, analysis JSON, restore and undo. A notice ID alone is not treated as a globally unique release identity; the process ID is retained in exports.

@@ -606,3 +606,15 @@ class DashboardTest(unittest.TestCase):
                 self.assertEqual(labels,sorted(labels))
                 self.assertEqual(sum(int(x.replace(",","")) for x in page.locator("#dates .row span").all_text_contents()),1311)
             browser.close()
+
+    def test_exact_notice_search_restores_and_excludes_prefixes(self):
+        with sqlite3.connect(DB) as db:
+            notice,=db.execute("SELECT id FROM release ORDER BY published,id LIMIT 1").fetchone()
+            expected,=db.execute("SELECT COUNT(*) FROM release WHERE lower(id)=?",(notice.lower(),)).fetchone()
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(args=["--no-sandbox"]);page=browser.new_page()
+            page.goto(DASHBOARD.resolve().as_uri());page.locator("#notice").fill(notice.upper());page.locator("#notice-match").select_option("exact")
+            self.assertEqual(page.locator("#release-count").inner_text(),str(expected))
+            page.reload();self.assertEqual(page.locator("#notice-match").input_value(),"exact")
+            page.locator("#notice").fill(notice[:-1]);self.assertEqual(page.locator("#release-count").inner_text(),"0")
+            browser.close()
