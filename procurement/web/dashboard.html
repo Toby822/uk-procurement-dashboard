@@ -113,6 +113,7 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <div class="table-scroll"><table aria-label="Matching notices"><thead><tr><th>Published UTC</th><th>Process ID</th><th>Notice ID</th><th>Tags</th></tr></thead><tbody id="notices"></tbody></table></div>
 <nav class="pagination" aria-label="Notice pages"><label>Notices per page<select id="page-size"><option value="">25</option><option value="50">50</option><option value="100">100</option></select></label><button id="first-page" type="button">First page</button><button id="previous" type="button">Previous</button><span id="page-status" role="status"></span><button id="next" type="button">Next</button><button id="last-page" type="button">Last page</button></nav>
 </section>
+<section id="notice-inspector" class="panel" style="margin-top:16px"><h2>Inspect a matching notice</h2><p id="inspection-status" class="small" role="status"></p><div class="history-controls"><button id="inspection-previous" type="button">Previous matching notice</button><button id="inspection-next" type="button">Next matching notice</button><button id="inspection-clear" type="button">Clear inspected notice</button><button id="export-notice" type="button">Export inspected notice JSON</button></div><pre id="notice-json" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:.875rem"></pre><p class="small">Select a Notice ID in the matching table. This shows the original four indexed metadata fields, not full tender documents. Inspection follows the current matching order and clears when its release no longer matches. It changes no filters.</p></section>
 <section class="panel" style="margin-top:16px"><h2>Matching release counts per process</h2><p class="small">Each process belongs to one bucket according to its matching cached release count. This describes the current filtered sample, not complete process histories.</p><button id="export-frequency" type="button">Export process frequency CSV</button><div class="table-scroll"><table><thead><tr><th>Matching releases per process</th><th>Processes</th><th>Matching releases</th><th>Share of matching processes</th></tr></thead><tbody id="frequency"></tbody></table></div></section>
 <section class="panel" style="margin-top:16px"><h2>Matching process overview</h2><button id="export-processes" type="button">Export process summary CSV</button><nav class="pagination" aria-label="Process summary pages"><button id="process-first" type="button">First process page</button><button id="process-previous" type="button">Previous process page</button><button id="process-next" type="button">Next process page</button><button id="process-last" type="button">Last process page</button></nav><p id="process-summary-status" class="small"></p><p class="small">Counts and first/last publications cover only the matching cached releases. Select a process to inspect it. Summary export includes every matching process.</p><div class="table-scroll"><table><thead><tr><th>Process ID</th><th>Matching releases</th><th>First matching publication UTC</th><th>Last matching publication UTC</th></tr></thead><tbody id="process-summary"></tbody></table></div></section>
 <section class="panel" style="margin-top:16px">
@@ -185,6 +186,8 @@ function renderNotices() {
         button.textContent = value;
         button.addEventListener("click", () => { id("process").value = row.ocid; id("process-match").value="exact"; update(); });
         td.append(button);
+      } else if(tr.children.length===2){
+        const button=document.createElement("button");button.className="notice-link";button.textContent=value;button.style.overflowWrap="anywhere";button.style.height="auto";button.setAttribute("aria-label",`Inspect notice ${row.id} for process ${row.ocid}`);button.addEventListener("click",()=>inspectNotice(row));td.append(button);
       } else td.textContent = value;
       tr.append(td);
     }
@@ -200,6 +203,26 @@ function renderNotices() {
   id("next").disabled = start + pageSize() >= visibleNotices.length;
 }
 
+let inspectedNotice=null;
+function inspectNotice(row){inspectedNotice={ocid:row.ocid,id:row.id};drawNoticeInspection();}
+function drawNoticeInspection(){
+  const index=inspectedNotice?visibleNotices.findIndex(row=>row.ocid===inspectedNotice.ocid&&row.id===inspectedNotice.id):-1,row=visibleNotices[index];
+  if(!row)inspectedNotice=null;
+  id("inspection-previous").disabled=index<=0;id("inspection-next").disabled=!row||index>=visibleNotices.length-1;
+  id("inspection-clear").disabled=id("export-notice").disabled=!row;
+  id("inspection-status").textContent=row?`Matching release ${index+1} of ${visibleNotices.length}: ${row.ocid} / ${row.id}. Published UTC ${row.time}.`:"No matching notice selected.";
+  const original=row?Object.fromEntries(Object.entries(row).filter(([key])=>key!=="time")):null;
+  id("notice-json").textContent=original?JSON.stringify(original,null,2):"";
+}
+for(const [name,step] of [["inspection-previous",-1],["inspection-next",1]])id(name).addEventListener("click",()=>{
+  if(!inspectedNotice)return;const index=visibleNotices.findIndex(row=>row.ocid===inspectedNotice.ocid&&row.id===inspectedNotice.id),row=visibleNotices[index+step];if(row)inspectNotice(row);
+});
+id("inspection-clear").addEventListener("click",()=>{inspectedNotice=null;drawNoticeInspection();});
+id("export-notice").addEventListener("click",()=>{
+  const row=inspectedNotice&&visibleNotices.find(row=>row.ocid===inspectedNotice.ocid&&row.id===inspectedNotice.id);if(!row)return;
+  const {time,...release}=row,payload={schema_version:1,sample_sha256:sourceInfo.sha256,filters:Object.fromEntries(filterNames.map(name=>[name,id(name).value])),release};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)+"\n"],{type:"application/json"}));const link=document.createElement("a");link.href=url;link.download="procurement-inspected-notice.json";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
 id("print-view").addEventListener("click",()=>window.print());
 id("previous").addEventListener("click", () => { if (currentPage > 0) { currentPage--; renderNotices(); } });
 id("next").addEventListener("click", () => { if ((currentPage + 1) * pageSize() < visibleNotices.length) { currentPage++; renderNotices(); } });
@@ -461,7 +484,7 @@ function update() {
   });
   currentPage = 0;
   drawProcesses(filtered);drawCombinations(filtered);
-  renderNotices();
+  renderNotices();drawNoticeInspection();
   id("export").disabled = filtered.length === 0;
   id("export-aggregates").disabled = filtered.length === 0;
   id("export-analysis").disabled = filtered.length === 0;

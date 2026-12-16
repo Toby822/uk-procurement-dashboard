@@ -111,11 +111,11 @@ class DashboardTest(unittest.TestCase):
             page.locator("#next").click()
             self.assertNotEqual(page.locator("#notices tr").first.inner_text(), first)
             self.assertTrue(page.locator("#page-status").inner_text().startswith("26"))
-            process = page.locator("#notices button").first.inner_text()
-            page.locator("#notices button").first.click()
+            process = page.locator("#notices .process-link").first.inner_text()
+            page.locator("#notices .process-link").first.click()
             self.assertEqual(page.locator("#process").input_value(), process)
             self.assertTrue(page.locator("#previous").is_disabled())
-            self.assertTrue(all(x == process for x in page.locator("#notices button").all_text_contents()))
+            self.assertTrue(all(x == process for x in page.locator("#notices .process-link").all_text_contents()))
             self.assertEqual(page.evaluate("document.documentElement.scrollWidth"), 390)
             browser.close()
 
@@ -232,7 +232,7 @@ class DashboardTest(unittest.TestCase):
             page.reload()
             self.assertEqual(page.locator("#sort").input_value(), "latest")
             page.locator("#sort").select_option("process")
-            ids = page.locator("#notices button").all_text_contents()
+            ids = page.locator("#notices .process-link").all_text_contents()
             self.assertEqual(ids, sorted(ids))
             browser.close()
 
@@ -242,7 +242,7 @@ class DashboardTest(unittest.TestCase):
             browser = pw.chromium.launch(args=["--no-sandbox"])
             page = browser.new_page()
             page.goto(DASHBOARD.resolve().as_uri())
-            process = page.locator("#notices button").first.inner_text()
+            process = page.locator("#notices .process-link").first.inner_text()
             page.locator("#process").fill(process.upper())
             page.locator("#process-match").select_option("exact")
             self.assertGreater(page.locator("#notices tr").count(), 0)
@@ -497,11 +497,11 @@ class DashboardTest(unittest.TestCase):
         with sync_playwright() as pw:
             browser=pw.chromium.launch(args=["--no-sandbox"]);page=browser.new_page()
             page.goto(DASHBOARD.resolve().as_uri())
-            selected=page.locator("#notices button").first.inner_text()
-            page.locator("#notices button").first.click()
+            selected=page.locator("#notices .process-link").first.inner_text()
+            page.locator("#notices .process-link").first.click()
             self.assertEqual(page.locator("#process-match").input_value(),"exact")
             self.assertEqual(page.locator("#process").input_value(),selected)
-            self.assertTrue(all(x==selected for x in page.locator("#notices button").all_text_contents()))
+            self.assertTrue(all(x==selected for x in page.locator("#notices .process-link").all_text_contents()))
             browser.close()
 
     def test_process_frequency_conserves_filtered_counts(self):
@@ -617,4 +617,19 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(page.locator("#release-count").inner_text(),str(expected))
             page.reload();self.assertEqual(page.locator("#notice-match").input_value(),"exact")
             page.locator("#notice").fill(notice[:-1]);self.assertEqual(page.locator("#release-count").inner_text(),"0")
+            browser.close()
+
+    def test_notice_inspector_exports_original_metadata_and_clears(self):
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(args=["--no-sandbox"]);page=browser.new_page(accept_downloads=True)
+            page.goto(DASHBOARD.resolve().as_uri())
+            chosen=page.locator("#notices .notice-link").first.inner_text();page.locator("#notices .notice-link").first.click()
+            self.assertIn(chosen,page.locator("#inspection-status").inner_text())
+            with page.expect_download() as download:page.locator("#export-notice").click()
+            with tempfile.TemporaryDirectory() as folder:
+                path=Path(folder)/"notice.json";download.value.save_as(path);payload=json.loads(path.read_text())
+            self.assertEqual(payload["release"]["id"],chosen);self.assertNotIn("time",payload["release"])
+            self.assertEqual(len(payload["sample_sha256"]),64)
+            page.locator("#notice").fill("no-such-notice");self.assertTrue(page.locator("#export-notice").is_disabled())
+            self.assertEqual(page.locator("#notice-json").inner_text(),"")
             browser.close()
