@@ -683,3 +683,13 @@ class DashboardTest(unittest.TestCase):
                 with path.open(encoding="utf-8-sig",newline="") as stream:actual=list(csv.DictReader(stream))
             self.assertEqual([(row["Process ID"],row["Notice ID"]) for row in actual],[(row["ocid"],row["id"]) for row in expected])
             browser.close()
+
+    def test_publication_timestamp_control_fits_mobile_width(self):
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(args=["--no-sandbox"]);page=browser.new_page(viewport={"width":390,"height":844})
+            page.goto(DASHBOARD.resolve().as_uri());page.locator("#published-after").fill("2025-07-08T13:45:12")
+            bounds=page.locator("#published-after").bounding_box()
+            self.assertGreater(bounds["width"],250)
+            self.assertLessEqual(bounds["x"]+bounds["width"],390)
+            self.assertEqual(page.evaluate("document.documentElement.scrollWidth"),390)
+            browser.close()

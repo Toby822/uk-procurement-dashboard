@@ -45,13 +45,13 @@ header{padding:28px;background:#172b3a;color:#fff;border:0;border-radius:10px}
 header p{color:#d5e0e7;max-width:76ch}header a{color:#9fe0d6}
 h1{font-size:clamp(1.7rem,4vw,2.7rem);letter-spacing:-.025em}
 .filters{align-items:end;padding:18px;background:#fff;border:1px solid #d9e4e7;border-radius:10px}
-.filters label{flex:1 1 150px}.filters input,.filters select{width:100%!important}
+.filters label{flex:1 1 150px}.filters input,.filters select{width:100%!important;min-width:0;max-width:100%}
 input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #317fba;outline-offset:3px}
 .summary strong,#page-status,.row span{font-variant-numeric:tabular-nums}
 th{background:#f1f5f7;font-weight:650}tbody tr:hover{background:#f4f9f8}
 td{vertical-align:top}.pagination{justify-content:flex-end}
 #status:not(:empty){padding:12px;border-left:3px solid #9c6a16;background:#fff6df;color:#573900}
-@media(max-width:660px){header{padding:20px}.filters{gap:14px;padding:14px}.filters label{flex-basis:calc(50% - 14px);min-width:0}.filters button{flex:1 1 140px}.summary strong{font-size:1.5rem}.pagination{justify-content:space-between}.pagination span{flex:1 1 100%;order:-1}}
+@media(max-width:660px){.filters .timestamp-filter{flex-basis:100%}header{padding:20px}.filters{gap:14px;padding:14px}.filters label{flex-basis:calc(50% - 14px);min-width:0}.filters button{flex:1 1 140px}.summary strong{font-size:1.5rem}.pagination{justify-content:space-between}.pagination span{flex:1 1 100%;order:-1}}
 @media(pointer:coarse){.row button,.process-link{min-height:44px}}
 .active-filters{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.active-filters button{height:auto;max-width:100%;overflow-wrap:anywhere;text-align:left;padding:10px}
 .print-only{display:none}
@@ -75,7 +75,7 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <p id="source-info" class="small" style="overflow-wrap:anywhere;margin-top:12px"></p>
 <section class="filters" aria-label="Filters">
 <label>Publication scope<select id="scope"><option value="">All cached publication times</option><option value="cutoff">At history cutoff</option></select></label>
-<label>Published after (UTC)<input id="published-after" type="datetime-local" step="1"></label>
+<label class="timestamp-filter">Published after (UTC)<input id="published-after" type="datetime-local" step="1"></label>
 <label>From <input id="from" type="date"></label>
 <label>To <input id="to" type="date"></label>
 <label>Sort notices <select id="sort"><option value="">Oldest first</option><option value="latest">Newest first</option><option value="process">Process ID</option></select></label>
