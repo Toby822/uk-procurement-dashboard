@@ -166,3 +166,9 @@ console.log('Shortlists deduplicate process IDs and recompute counts without lea
 get('reset').click();get('tag').value='tender';get('tag').handlers.change();get('export').click();const evidenceCsv=downloaded.parts.join('');assert(evidenceCsv.includes('Query settings JSON'));assert(evidenceCsv.includes(run('sourceInfo.sha256')));assert(evidenceCsv.includes('matching notices'));
 get('sample').click();get('export-history').click();const historyEvidence=downloaded.parts.join('');assert(historyEvidence.includes('exact process history'));assert(!historyEvidence.includes('""tag""'));get('reset').click();
 console.log('Notice and history CSV exports identify their source and actual query scopes independently.');
+
+get('reset').click();get('process').value=run('notices[0].ocid');get('process').handlers.input();
+const firstNoticeButton=get('notices').children[0].children[2].children[0];
+get('process').handlers.change();assert.equal(get('notices').children[0].children[2].children[0],firstNoticeButton);
+firstNoticeButton.click();assert(!get('shortlist-add').disabled);get('reset').click();
+console.log('Duplicate filter blur/change preserves notice button identity and its first click.');

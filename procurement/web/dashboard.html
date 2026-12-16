@@ -561,9 +561,14 @@ function update() {
     return tr;
   }));
 }
+function updateChangedFilters() {
+  // Text inputs already render on input. Their later blur/change must not
+  // detach a table button between pointer-down and click.
+  if(filterNames.some(name=>id(name).value!==lastFilters?.[name]))update();
+}
 for (const name of filterNames) {
-  id(name).addEventListener("input",update);
-  id(name).addEventListener("change",update);
+  id(name).addEventListener("input",updateChangedFilters);
+  id(name).addEventListener("change",updateChangedFilters);
 }
 id("reset").addEventListener("click", () => {
   for (const name of filterNames) id(name).value = "";
