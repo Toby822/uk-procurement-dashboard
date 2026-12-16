@@ -633,3 +633,15 @@ class DashboardTest(unittest.TestCase):
             page.locator("#notice").fill("no-such-notice");self.assertTrue(page.locator("#export-notice").is_disabled())
             self.assertEqual(page.locator("#notice-json").inner_text(),"")
             browser.close()
+
+    def test_exclusive_lower_and_inclusive_upper_publication_bounds(self):
+        with sqlite3.connect(DB) as db:
+            first,second=[row[0] for row in db.execute("SELECT DISTINCT published FROM release ORDER BY published LIMIT 2")]
+            expected,=db.execute("SELECT COUNT(*) FROM release WHERE published>? AND published<=?",(first,second)).fetchone()
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(args=["--no-sandbox"]);page=browser.new_page()
+            page.goto(DASHBOARD.resolve().as_uri());page.locator("#published-after").fill(first[:19]);page.locator("#scope").select_option("cutoff");page.locator("#asof").fill(second[:19])
+            self.assertEqual(page.locator("#release-count").inner_text(),str(expected))
+            page.reload();self.assertEqual(page.locator("#published-after").input_value(),first[:16] if first[17:19]=="00" else first[:19])
+            page.locator("#asof").fill(first[:19]);self.assertEqual(page.locator("#release-count").inner_text(),"0")
+            browser.close()

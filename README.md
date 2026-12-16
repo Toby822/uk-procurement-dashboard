@@ -98,3 +98,5 @@ Publication charts always order UTC buckets chronologically, including the lates
 Notice matching offers case-insensitive Contains or Exact ID search. Exact search excludes partial identifiers, remains scoped by the other filters, and is included in bookmarks, analysis JSON, restore and undo. A notice ID alone is not treated as a globally unique release identity; the process ID is retained in exports.
 
 Select a Notice ID to inspect its original indexed metadata and navigate within the matching order without changing filters. Single-notice JSON retains the composite process/notice identity, original four fields, active filters and sample fingerprint. Inspection is page-local and clears when the release no longer matches. It does not fetch full tender documents.
+
+Published after (UTC) adds an exclusive publication lower bound. With historical publication scope, matching releases fall in `(after, As of]` before other filters are applied. The setting is bookmarked, exported, restored and undoable. Exact process history continues to use only its inclusive cutoff, independently of matching-table filters.

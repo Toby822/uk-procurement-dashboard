@@ -35,6 +35,7 @@ button:disabled{cursor:default;opacity:.5}
 .history-controls input{max-width:100%}
 table{width:100%;border-collapse:collapse;font-size:.87rem;margin-top:13px;overflow-wrap:anywhere}
 th,td{text-align:left;padding:8px 5px;border-bottom:1px solid #e4edef}
+#inspection-status{overflow-wrap:anywhere}
 #status,#history-status{margin:8px 0}
 @media(max-width:660px){main{width:calc(100% - 24px);margin:23px auto}.grid{grid-template-columns:1fr}.panel{padding:13px}.summary{gap:14px}.row{grid-template-columns:minmax(99px,1.3fr) minmax(50px,1fr) 35px;gap:6px} #process{width:190px}}
 /* Keep data dense on desktop and touch targets usable on small screens. */
@@ -74,6 +75,7 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <p id="source-info" class="small" style="overflow-wrap:anywhere;margin-top:12px"></p>
 <section class="filters" aria-label="Filters">
 <label>Publication scope<select id="scope"><option value="">All cached publication times</option><option value="cutoff">At history cutoff</option></select></label>
+<label>Published after (UTC)<input id="published-after" type="datetime-local" step="1"></label>
 <label>From <input id="from" type="date"></label>
 <label>To <input id="to" type="date"></label>
 <label>Sort notices <select id="sort"><option value="">Oldest first</option><option value="latest">Newest first</option><option value="process">Process ID</option></select></label>
@@ -101,6 +103,7 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <div><strong id="multi-count"></strong><span>Processes with multiple releases</span></div>
 </div>
 <p class="small">Filters are saved in this page’s address. Bookmark the page to keep a view.</p>
+<p class="small">Published after (UTC) is exclusive. In historical publication scope, As of is inclusive: (after, cutoff]. The lower bound filters matching notices and diagnostics, while exact process history still uses its own inclusive cutoff.</p>
 <p id="filter-summary" class="small"></p><div id="active-filters" class="active-filters" role="group" aria-label="Clear individual filters"></div>
 <p id="status" class="small" role="status"></p><p class="small">Latest available release per process is chosen at the publication-scope cutoff before date, tag, notice and activity filters. Equal publication times use the lexicographically greatest notice ID. These are individual cached releases, not merged procurement records. Exact process history remains independent of this release view.</p>
 <div class="grid">
@@ -255,7 +258,7 @@ function downloadRows(rows,filename) {
 id("export").addEventListener("click", () => downloadCsv(visibleNotices, "procurement-notices.csv"));
 id("export-history").addEventListener("click", () => downloadCsv(visibleHistory, "procurement-history.csv"));
 
-const filterNames = ["from", "to", "tag", "process", "notice", "sort", "process-match", "activity", "page-size", "date-group", "scope", "exclude-tag", "asof", "release-view", "notice-match"];
+const filterNames = ["from", "to", "tag", "process", "notice", "sort", "process-match", "activity", "page-size", "date-group", "scope", "exclude-tag", "asof", "release-view", "notice-match", "published-after"];
 
 id("export-analysis").addEventListener("click", () => {
   const payload = {
@@ -333,7 +336,7 @@ for(const [name,step] of [["process-first","first"],["process-previous","previou
   drawProcessPage();renderNotices();
 });
 id("export-processes").addEventListener("click",()=>downloadRows([["Process ID","Matching releases","First matching publication UTC","Last matching publication UTC"],...visibleProcesses.map(row=>[row.ocid,row.count,row.first,row.last])],"procurement-processes.csv"));
-const filterLabels={from:"From date",to:"To date",tag:"Notice tag",process:"Process ID",notice:"Notice ID","notice-match":"Notice matching",sort:"Sort", "process-match":"Process matching",activity:"Process activity","page-size":"Page size","date-group":"Date grouping",scope:"Publication scope","exclude-tag":"Excluded tag","release-view":"Release view",asof:"History cutoff UTC"};
+const filterLabels={from:"From date",to:"To date",tag:"Notice tag",process:"Process ID",notice:"Notice ID","notice-match":"Notice matching","published-after":"Published after UTC",sort:"Sort", "process-match":"Process matching",activity:"Process activity","page-size":"Page size","date-group":"Date grouping",scope:"Publication scope","exclude-tag":"Excluded tag","release-view":"Release view",asof:"History cutoff UTC"};
 function drawActiveFilters() {
   const active=filterNames.filter(name=>id(name).value);
   id("filter-summary").textContent=active.length?active.map(name=>`${filterLabels[name]}: ${id(name).value}`).join(" | "):"No active filters. All cached notices are included.";
@@ -353,7 +356,7 @@ function validatedAnalysisFilters(payload) {
   for(const [name,value] of Object.entries(values)) {
     if(typeof value!=="string"||value.length>512||(choices[name]&&!choices[name].includes(value)))throw new Error("Unsupported filter settings.");
     if((name==="from"||name==="to")&&value&&!validDate(value))throw new Error("Invalid date filter.");
-    if(name==="asof"&&value){
+    if((name==="asof"||name==="published-after")&&value){
       const match=/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,3})?)?$/.exec(value);
       if(!match||!validDate(match[1])||Number(match[2])>23||Number(match[3])>59||Number(match[4]||0)>59)throw new Error("Invalid historical cutoff.");
     }
@@ -461,6 +464,7 @@ function update() {
   const notice = id("notice").value.trim().toLowerCase();
   const cutoff = id("asof").value;
   const boundary = cutoff ? new Date(cutoff + "Z").getTime() : Infinity;
+  const afterValue=id("published-after").value,afterBoundary=afterValue?Date.parse(afterValue+"Z"):-Infinity;
   const historical = id("scope").value === "cutoff";
   const missingCutoff = historical && !cutoff;
   const available=notices.filter(row=>!historical||(!missingCutoff&&Date.parse(row.time)<=boundary));
@@ -468,7 +472,7 @@ function update() {
   const population=id("release-view").value==="latest"?latestAvailable(available):available;
   let filtered = population.filter(row => {
     const day = row.time.slice(0, 10);
-    return !invalidRange && !missingCutoff && (!historical || Date.parse(row.time) <= boundary) && (!first || day >= first) && (!last || day <= last) &&
+    return Date.parse(row.time)>afterBoundary && !invalidRange && !missingCutoff && (!historical || Date.parse(row.time) <= boundary) && (!first || day >= first) && (!last || day <= last) &&
       (!tag || row.tag.includes(tag)) && (!excludedTag || !row.tag.includes(excludedTag)) && (!process || (id("process-match").value === "exact" ? row.ocid.toLowerCase() === process : row.ocid.toLowerCase().includes(process))) &&
       (!notice || (id("notice-match").value==="exact"?row.id.toLowerCase()===notice:row.id.toLowerCase().includes(notice)));
   });
@@ -496,6 +500,7 @@ function update() {
     ? "The start date is after the end date. Adjust the dates to see results."
     : tag && tag===excludedTag ? "The same tag is both included and excluded. Clear one tag choice to see results."
     : missingCutoff ? "Set As of (UTC) in Publication history to view matching notices at that cutoff."
+    : historical&&afterBoundary>boundary ? "Published after is later than the inclusive history cutoff. Adjust the publication window."
     : filtered.length ? "" : "No notices match these filters.";
   const dateGroup = id("date-group").value;
   chart(id("dates"), [...counts(filtered, row => [dateBucket(row.time.slice(0,10), dateGroup)[0]])].sort((a,b)=>a[0].localeCompare(b[0])), day => {
