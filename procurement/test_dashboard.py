@@ -645,3 +645,41 @@ class DashboardTest(unittest.TestCase):
             page.reload();self.assertEqual(page.locator("#published-after").input_value(),first[:16] if first[17:19]=="00" else first[:19])
             page.locator("#asof").fill(first[:19]);self.assertEqual(page.locator("#release-count").inner_text(),"0")
             browser.close()
+
+    def test_empty_process_export_remains_usable(self):
+        from procurement.dashboard import export
+        with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
+            path=Path(folder)/"empty.html";export(DB,path,process_id="no-such-process-in-cache")
+            browser=pw.chromium.launch(args=["--no-sandbox"]);page=browser.new_page();errors=[]
+            page.on("pageerror",lambda error:errors.append(str(error)));page.goto(path.as_uri())
+            self.assertEqual(page.locator("#release-count").inner_text(),"0")
+            self.assertTrue(page.locator("#export").is_disabled());self.assertTrue(page.locator("#latest-week").is_disabled())
+            self.assertTrue(page.locator("#next").is_disabled());self.assertTrue(page.locator("#inspection-next").is_disabled())
+            page.locator("#sample").click();self.assertIn("No process",page.locator("#history-status").inner_text())
+            self.assertEqual(errors,[]);browser.close()
+
+    def test_combined_latest_scope_export_matches_independent_sql(self):
+        with sqlite3.connect(DB) as db:
+            times=[row[0] for row in db.execute("SELECT DISTINCT published FROM release ORDER BY published")]
+            lower,cutoff=times[0],times[len(times)*3//4]
+            query="""WITH available AS (
+              SELECT ocid,id,published,payload,
+              ROW_NUMBER() OVER (PARTITION BY ocid ORDER BY published DESC,id DESC) AS position
+              FROM release WHERE published<=?
+            ) SELECT payload FROM available WHERE position=1 AND published>? ORDER BY published DESC,id,ocid"""
+            expected=[json.loads(row[0]) for row in db.execute(query,(cutoff,lower))]
+            expected=[row for row in expected if "award" in row["tag"] and "contractUpdate" not in row["tag"]]
+        self.assertTrue(expected)
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(args=["--no-sandbox"]);page=browser.new_page(accept_downloads=True)
+            page.goto(DASHBOARD.resolve().as_uri());page.locator("#release-view").select_option("latest")
+            page.locator("#scope").select_option("cutoff");page.locator("#asof").fill(cutoff[:19])
+            page.locator("#published-after").fill(lower[:19]);page.locator("#tag").select_option("award")
+            page.locator("#exclude-tag").select_option("contractUpdate");page.locator("#sort").select_option("latest")
+            self.assertEqual(page.locator("#release-count").inner_text(),f"{len(expected):,}")
+            with page.expect_download() as download:page.locator("#export").click()
+            with tempfile.TemporaryDirectory() as folder:
+                path=Path(folder)/"combined.csv";download.value.save_as(path)
+                with path.open(encoding="utf-8-sig",newline="") as stream:actual=list(csv.DictReader(stream))
+            self.assertEqual([(row["Process ID"],row["Notice ID"]) for row in actual],[(row["ocid"],row["id"]) for row in expected])
+            browser.close()
