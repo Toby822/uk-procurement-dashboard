@@ -102,3 +102,5 @@ Select a Notice ID to inspect its original indexed metadata and navigate within 
 Published after (UTC) adds an exclusive publication lower bound. With historical publication scope, matching releases fall in `(after, As of]` before other filters are applied. The setting is bookmarked, exported, restored and undoable. Exact process history continues to use only its inclusive cutoff, independently of matching-table filters.
 
 Shortlist up to 20 inspected processes for side-by-side matching release counts and first/last publications. IDs survive filter changes while statistics recompute from the current matching population, including historical scope. Zero is shown when no release matches. CSV includes filters and sample identity. The shortlist is page-local, resets on reload and is independent of Clear filters.
+
+Matching-notice and exact-history CSV files retain their original four columns and add the sample SHA-256, export scope and query settings JSON to each record. Matching exports record all active matching filters. History exports record only the exact process and inclusive cutoff, since other matching filters do not constrain history.

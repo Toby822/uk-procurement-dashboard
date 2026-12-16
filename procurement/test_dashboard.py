@@ -712,3 +712,23 @@ class DashboardTest(unittest.TestCase):
             self.assertTrue(all(x=="0" for x in page.locator("#shortlist td:nth-child(2)").all_text_contents()))
             page.locator("#shortlist-clear").click();self.assertEqual(page.locator("#shortlist tr").count(),0)
             browser.close()
+
+    def test_csv_provenance_distinguishes_matching_and_history_queries(self):
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(args=["--no-sandbox"]);page=browser.new_page(accept_downloads=True)
+            page.goto(DASHBOARD.resolve().as_uri());page.locator("#tag").select_option("tender")
+            with tempfile.TemporaryDirectory() as folder:
+                with page.expect_download() as download:page.locator("#export").click()
+                path=Path(folder)/"matching.csv";download.value.save_as(path)
+                with path.open(encoding="utf-8-sig",newline="") as stream:matching=list(csv.DictReader(stream))
+                self.assertTrue(matching)
+                self.assertTrue(all(row["Export scope"]=="matching notices" and len(row["Sample SHA-256"])==64 for row in matching))
+                self.assertTrue(all(json.loads(row["Query settings JSON"])["tag"]=="tender" for row in matching))
+                page.locator("#sample").click();page.locator("#tag").select_option("award")
+                with page.expect_download() as download:page.locator("#export-history").click()
+                path=Path(folder)/"history.csv";download.value.save_as(path)
+                with path.open(encoding="utf-8-sig",newline="") as stream:history=list(csv.DictReader(stream))
+                self.assertTrue(history)
+                self.assertTrue(all(row["Export scope"]=="exact process history" for row in history))
+                self.assertTrue(all(set(json.loads(row["Query settings JSON"]))=={"process","asof"} for row in history))
+            browser.close()

@@ -261,9 +261,10 @@ function csvField(value) {
   return '"' + safe.replace(/"/g, '""') + '"';
 }
 
-function downloadCsv(noticeRows, filename) {
-  const rows = [["Process ID", "Notice ID", "Published UTC", "Tags"],
-    ...noticeRows.map(row => [row.ocid, row.id, row.time, row.tag.join("; ")])];
+function downloadCsv(noticeRows, filename, scope="matching notices") {
+  const query=scope==="exact process history"?{process:id("process").value.trim().toLowerCase(),asof:id("asof").value}:Object.fromEntries(filterNames.map(name=>[name,id(name).value]));
+  const rows = [["Process ID", "Notice ID", "Published UTC", "Tags","Sample SHA-256","Export scope","Query settings JSON"],
+    ...noticeRows.map(row => [row.ocid, row.id, row.time, row.tag.join("; "),sourceInfo.sha256,scope,JSON.stringify(query)])];
   downloadRows(rows,filename);
 }
 function downloadRows(rows,filename) {
@@ -278,7 +279,7 @@ function downloadRows(rows,filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 id("export").addEventListener("click", () => downloadCsv(visibleNotices, "procurement-notices.csv"));
-id("export-history").addEventListener("click", () => downloadCsv(visibleHistory, "procurement-history.csv"));
+id("export-history").addEventListener("click", () => downloadCsv(visibleHistory, "procurement-history.csv", "exact process history"));
 
 const filterNames = ["from", "to", "tag", "process", "notice", "sort", "process-match", "activity", "page-size", "date-group", "scope", "exclude-tag", "asof", "release-view", "notice-match", "published-after"];
 
