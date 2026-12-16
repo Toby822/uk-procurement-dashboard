@@ -84,7 +84,8 @@ class DashboardTest(unittest.TestCase):
                     with path.open(encoding="utf-8-sig", newline="") as stream:
                         return list(csv.reader(stream))
                 rows = download_rows()
-                self.assertEqual(rows[0], ["Process ID", "Notice ID", "Published UTC", "Tags"])
+                self.assertEqual(rows[0], ["Process ID", "Notice ID", "Published UTC", "Tags", "Sample SHA-256", "Export scope", "Query settings JSON"])
+                self.assertTrue(all(len(row[4]) == 64 and row[5] == "matching notices" for row in rows[1:]))
                 self.assertEqual(len(rows) - 1, int(page.locator("#release-count").inner_text().replace(",", "")))
                 process = rows[1][0]
                 page.locator("#process").fill(process)
@@ -703,7 +704,11 @@ class DashboardTest(unittest.TestCase):
             page.goto(DASHBOARD.resolve().as_uri())
             for process in processes:
                 page.locator("#process").fill(process);page.locator("#process-match").select_option("exact")
-                page.locator("#notices .notice-link").first.click();page.locator("#shortlist-add").click()
+                self.assertTrue(all(text.strip()==process for text in page.locator("#notices td:nth-child(2)").all_text_contents()))
+                page.locator("#notices .notice-link").first.click()
+                self.assertEqual(json.loads(page.locator("#notice-json").inner_text())["ocid"],process)
+                self.assertTrue(page.locator("#shortlist-add").is_enabled(),page.locator("#inspection-status").inner_text()+" | "+page.locator("#shortlist-status").inner_text())
+                page.locator("#shortlist-add").click()
                 page.locator("#reset").click()
             self.assertEqual(page.locator("#shortlist tr").count(),2)
             self.assertEqual(sum(int(x) for x in page.locator("#shortlist td:nth-child(2)").all_text_contents()),expected)
