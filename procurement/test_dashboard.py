@@ -754,3 +754,21 @@ class DashboardTest(unittest.TestCase):
             toggle.press("Enter")
             self.assertEqual(page.locator("#shortlist tr").count(), 0)
             browser.close()
+
+    def test_saved_shortlist_merges_into_filtered_page(self):
+        with sync_playwright() as pw, tempfile.TemporaryDirectory() as folder:
+            browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_EXECUTABLE"))
+            page = browser.new_page(viewport={"width": 390, "height": 844}, accept_downloads=True)
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.locator(".shortlist-toggle").first.click()
+            with page.expect_download() as download:
+                page.locator("#save-shortlist").click()
+            file = Path(folder) / "list.json"
+            download.value.save_as(file)
+            page.locator("#shortlist-clear").click()
+            page.locator("#notice").fill("missing-notice-id")
+            page.locator("#load-shortlist").set_input_files(file)
+            page.locator("#shortlist tr").wait_for()
+            self.assertEqual(page.locator("#shortlist td:nth-child(2)").inner_text(), "0")
+            self.assertEqual(page.locator("#notice").input_value(), "missing-notice-id")
+            browser.close()
