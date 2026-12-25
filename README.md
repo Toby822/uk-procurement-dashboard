@@ -108,3 +108,5 @@ Matching-notice and exact-history CSV files retain their original four columns a
 In **Matching process overview**, choose **Add** beside a process to compare it without leaving the current page. You can remove it from either table. Once 20 processes are selected, remove one to enable new additions.
 
 **Save shortlist JSON** stores the ordered process IDs and sample fingerprint locally. **Merge saved shortlist** adds new IDs in file order, skips duplicates and keeps your current filters. A different sample, unknown ID or combined list over 20 leaves the current selection unchanged. Files contain identifiers, so review them before sharing.
+
+Expand **Matching shortlisted notices** to compare the underlying releases across all notice pages. **Export shortlisted notices CSV** preserves the visible sort order, active filters, sample fingerprint and IDs of the processes represented in the export. For historical analysis choose **At history cutoff**. A missing cutoff then leaves the list of releases empty and disables the download.

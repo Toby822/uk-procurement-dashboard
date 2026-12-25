@@ -772,3 +772,24 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(page.locator("#shortlist td:nth-child(2)").inner_text(), "0")
             self.assertEqual(page.locator("#notice").input_value(), "missing-notice-id")
             browser.close()
+
+    def test_shortlist_release_download_is_scoped(self):
+        with sync_playwright() as pw, tempfile.TemporaryDirectory() as folder:
+            browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_EXECUTABLE"))
+            page = browser.new_page(accept_downloads=True)
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.locator(".shortlist-toggle").first.click()
+            page.locator("#shortlist-release-count").click()
+            expected = page.locator("#shortlist-notices td:nth-child(3)").all_text_contents()
+            self.assertGreater(len(expected), 1)
+            with page.expect_download() as download:
+                page.locator("#export-shortlist-notices").click()
+            file = Path(folder) / "notices.csv"
+            download.value.save_as(file)
+            with file.open(encoding="utf-8-sig", newline="") as stream:
+                records = list(csv.DictReader(stream))
+            self.assertEqual([r["Notice ID"] for r in records], expected)
+            page.locator("#scope").select_option("cutoff")
+            self.assertTrue(page.locator("#export-shortlist-notices").is_disabled())
+            self.assertEqual(page.locator("#shortlist-notices tr").count(), 0)
+            browser.close()

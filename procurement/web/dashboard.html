@@ -35,6 +35,8 @@ button:disabled{cursor:default;opacity:.5}
 .history-controls input{max-width:100%}
 table{width:100%;border-collapse:collapse;font-size:.87rem;margin-top:13px;overflow-wrap:anywhere}
 th,td{text-align:left;padding:8px 5px;border-bottom:1px solid #e4edef}
+#shortlist-release-count{cursor:pointer;color:#115f5b;font-weight:650;padding:12px 0}
+#shortlist-detail button{margin-top:8px;max-width:100%;height:auto}
 .shortlist-file{margin:12px 0;grid-template-columns:minmax(0,1fr)}
 .shortlist-file input{width:100%;max-width:28rem;height:auto;padding:8px}
 @media print{.shortlist-file,#shortlist-message{display:none}}
@@ -124,7 +126,13 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <button id="save-shortlist" type="button">Save shortlist JSON</button></div>
 <label class="shortlist-file">Merge saved shortlist
 <input id="load-shortlist" type="file" accept=".json,application/json"></label>
-<p id="shortlist-message" class="small" role="status"></p><p id="shortlist-status" class="small" role="status"></p><p class="small">Shortlist up to 20 processes from an inspected notice or the process overview. Counts and first/last dates describe current matching releases only; zero means none currently match. Filters do not remove shortlisted IDs. Save the list before reloading. Import adds IDs from the same sample without changing filters. Clear filters keeps the list.</p><div class="table-scroll"><table><thead><tr><th>Process ID</th><th>Matching releases</th><th>First matching publication UTC</th><th>Last matching publication UTC</th><th>Action</th></tr></thead><tbody id="shortlist"></tbody></table></div></section>
+<p id="shortlist-message" class="small" role="status"></p><p id="shortlist-status" class="small" role="status"></p><p class="small">Shortlist up to 20 processes from an inspected notice or the process overview. Counts and first/last dates describe current matching releases only; zero means none currently match. Filters do not remove shortlisted IDs. Save the list before reloading. Import adds IDs from the same sample without changing filters. Clear filters keeps the list.</p><div class="table-scroll"><table><thead><tr><th>Process ID</th><th>Matching releases</th><th>First matching publication UTC</th><th>Last matching publication UTC</th><th>Action</th></tr></thead><tbody id="shortlist"></tbody></table></div>
+<details id="shortlist-detail">
+<summary id="shortlist-release-count">Matching shortlisted notices</summary>
+<p class="small">Across all pages in the current notice order. The same filters and publication scope apply.</p>
+<button id="export-shortlist-notices" type="button">Export shortlisted notices CSV</button>
+<div class="table-scroll"><table><thead><tr><th>Published UTC</th><th>Process ID</th><th>Notice ID</th><th>Tags</th></tr></thead>
+<tbody id="shortlist-notices"></tbody></table></div></details></section>
 <section class="panel" style="margin-top:16px"><h2>Matching release counts per process</h2><p class="small">Each process belongs to one bucket according to its matching cached release count. This describes the current filtered sample, not complete process histories.</p><button id="export-frequency" type="button">Export process frequency CSV</button><div class="table-scroll"><table><thead><tr><th>Matching releases per process</th><th>Processes</th><th>Matching releases</th><th>Share of matching processes</th></tr></thead><tbody id="frequency"></tbody></table></div></section>
 <section class="panel" style="margin-top:16px"><h2>Matching process overview</h2><button id="export-processes" type="button">Export process summary CSV</button><nav class="pagination" aria-label="Process summary pages"><button id="process-first" type="button">First process page</button><button id="process-previous" type="button">Previous process page</button><button id="process-next" type="button">Next process page</button><button id="process-last" type="button">Last process page</button></nav><p id="process-summary-status" class="small"></p><p class="small">Counts and first/last publications cover only the matching cached releases. Select a process to inspect it. Summary export includes every matching process.</p><div class="table-scroll"><table><thead><tr><th>Process ID</th><th>Matching releases</th><th>First matching publication UTC</th><th>Last matching publication UTC</th><th>Shortlist</th></tr></thead><tbody id="process-summary"></tbody></table></div></section>
 <section class="panel" style="margin-top:16px">
@@ -249,7 +257,29 @@ function syncShortlistButtons() {
     button.disabled = !selected && shortlistedProcesses.size >= 20;
   }
 }
+function shortlistedNotices() {
+  return visibleNotices.filter(row => shortlistedProcesses.has(row.ocid));
+}
+function drawShortlistNotices() {
+  const rows = shortlistedNotices();
+  id("shortlist-release-count").textContent = "Matching shortlisted notices (" + rows.length + ")";
+  id("export-shortlist-notices").disabled = !rows.length;
+  id("shortlist-notices").replaceChildren(...rows.map(row => {
+    const tr = document.createElement("tr");
+    for (const value of [row.time, row.ocid, row.id, row.tag.join(", ")]) {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      tr.append(cell);
+    }
+    return tr;
+  }));
+}
+id("export-shortlist-notices").addEventListener("click", () => {
+  const rows = shortlistedNotices();
+  if (rows.length) downloadCsv(rows, "procurement-shortlisted-notices.csv", "matching shortlisted notices");
+});
 function drawShortlist(){
+  drawShortlistNotices();
   syncShortlistButtons();
   id("shortlist-status").textContent=`${shortlistedProcesses.size} of up to 20 processes shortlisted. Counts use only the current matching selection.`;
   id("save-shortlist").disabled=id("shortlist-clear").disabled=id("export-shortlist").disabled=shortlistedProcesses.size===0;
@@ -322,6 +352,7 @@ function csvField(value) {
 
 function downloadCsv(noticeRows, filename, scope="matching notices") {
   const query=scope==="exact process history"?{process:id("process").value.trim().toLowerCase(),asof:id("asof").value}:Object.fromEntries(filterNames.map(name=>[name,id(name).value]));
+  if (scope === "matching shortlisted notices") query.matching_process_ids = [...new Set(noticeRows.map(r => r.ocid))];
   const rows = [["Process ID", "Notice ID", "Published UTC", "Tags","Sample SHA-256","Export scope","Query settings JSON"],
     ...noticeRows.map(row => [row.ocid, row.id, row.time, row.tag.join("; "),sourceInfo.sha256,scope,JSON.stringify(query)])];
   downloadRows(rows,filename);
