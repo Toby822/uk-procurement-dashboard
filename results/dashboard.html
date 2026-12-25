@@ -117,9 +117,9 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <nav class="pagination" aria-label="Notice pages"><label>Notices per page<select id="page-size"><option value="">25</option><option value="50">50</option><option value="100">100</option></select></label><button id="first-page" type="button">First page</button><button id="previous" type="button">Previous</button><span id="page-status" role="status"></span><button id="next" type="button">Next</button><button id="last-page" type="button">Last page</button></nav>
 </section>
 <section id="notice-inspector" class="panel" style="margin-top:16px"><h2>Inspect a matching notice</h2><p id="inspection-status" class="small" role="status"></p><div class="history-controls"><button id="inspection-previous" type="button">Previous matching notice</button><button id="inspection-next" type="button">Next matching notice</button><button id="inspection-clear" type="button">Clear inspected notice</button><button id="shortlist-add" type="button">Shortlist inspected process</button><button id="export-notice" type="button">Export inspected notice JSON</button></div><pre id="notice-json" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:.875rem"></pre><p class="small">Select a Notice ID in the matching table. This shows the original four indexed metadata fields, not full tender documents. Inspection follows the current matching order and clears when its release no longer matches. It changes no filters.</p></section>
-<section class="panel" style="margin-top:16px"><h2>Process shortlist</h2><div class="history-controls"><button id="shortlist-clear" type="button">Clear shortlist</button><button id="export-shortlist" type="button">Export shortlist CSV</button></div><p id="shortlist-status" class="small" role="status"></p><p class="small">Shortlist an inspected notice's process, up to 20. Counts and first/last dates describe current matching releases only; zero means none currently match. Filters do not remove shortlisted IDs. This page-local list resets on reload and is independent of Clear filters.</p><div class="table-scroll"><table><thead><tr><th>Process ID</th><th>Matching releases</th><th>First matching publication UTC</th><th>Last matching publication UTC</th><th>Action</th></tr></thead><tbody id="shortlist"></tbody></table></div></section>
+<section class="panel" style="margin-top:16px"><h2>Process shortlist</h2><div class="history-controls"><button id="shortlist-clear" type="button">Clear shortlist</button><button id="export-shortlist" type="button">Export shortlist CSV</button></div><p id="shortlist-status" class="small" role="status"></p><p class="small">Shortlist up to 20 processes from an inspected notice or the process overview. Counts and first/last dates describe current matching releases only; zero means none currently match. Filters do not remove shortlisted IDs. This page-local list resets on reload and is independent of Clear filters.</p><div class="table-scroll"><table><thead><tr><th>Process ID</th><th>Matching releases</th><th>First matching publication UTC</th><th>Last matching publication UTC</th><th>Action</th></tr></thead><tbody id="shortlist"></tbody></table></div></section>
 <section class="panel" style="margin-top:16px"><h2>Matching release counts per process</h2><p class="small">Each process belongs to one bucket according to its matching cached release count. This describes the current filtered sample, not complete process histories.</p><button id="export-frequency" type="button">Export process frequency CSV</button><div class="table-scroll"><table><thead><tr><th>Matching releases per process</th><th>Processes</th><th>Matching releases</th><th>Share of matching processes</th></tr></thead><tbody id="frequency"></tbody></table></div></section>
-<section class="panel" style="margin-top:16px"><h2>Matching process overview</h2><button id="export-processes" type="button">Export process summary CSV</button><nav class="pagination" aria-label="Process summary pages"><button id="process-first" type="button">First process page</button><button id="process-previous" type="button">Previous process page</button><button id="process-next" type="button">Next process page</button><button id="process-last" type="button">Last process page</button></nav><p id="process-summary-status" class="small"></p><p class="small">Counts and first/last publications cover only the matching cached releases. Select a process to inspect it. Summary export includes every matching process.</p><div class="table-scroll"><table><thead><tr><th>Process ID</th><th>Matching releases</th><th>First matching publication UTC</th><th>Last matching publication UTC</th></tr></thead><tbody id="process-summary"></tbody></table></div></section>
+<section class="panel" style="margin-top:16px"><h2>Matching process overview</h2><button id="export-processes" type="button">Export process summary CSV</button><nav class="pagination" aria-label="Process summary pages"><button id="process-first" type="button">First process page</button><button id="process-previous" type="button">Previous process page</button><button id="process-next" type="button">Next process page</button><button id="process-last" type="button">Last process page</button></nav><p id="process-summary-status" class="small"></p><p class="small">Counts and first/last publications cover only the matching cached releases. Select a process to inspect it. Summary export includes every matching process.</p><div class="table-scroll"><table><thead><tr><th>Process ID</th><th>Matching releases</th><th>First matching publication UTC</th><th>Last matching publication UTC</th><th>Shortlist</th></tr></thead><tbody id="process-summary"></tbody></table></div></section>
 <section class="panel" style="margin-top:16px">
 <h2>Publication history</h2>
 <div class="history-controls"><label>As of (UTC) <input id="asof" type="datetime-local" step="1"></label><button id="earlier-cutoff" type="button">Previous cached publication</button><button id="later-cutoff" type="button">Next cached publication</button><button id="sample" type="button">Load a sample process</button><button id="clear-cutoff" type="button">Show all cached history</button><button id="export-history" type="button">Export history CSV</button></div>
@@ -233,7 +233,17 @@ function shortlistSummaries(){
   const matching=new Map(visibleProcesses.map(row=>[row.ocid,row]));
   return [...shortlistedProcesses].map(ocid=>matching.get(ocid)||{ocid,count:0,first:"",last:""});
 }
+const shortlistButtons = new Map();
+function syncShortlistButtons() {
+  for (const [ocid, button] of shortlistButtons) {
+    const selected = shortlistedProcesses.has(ocid);
+    button.textContent = selected ? "Remove" : "Add";
+    button.setAttribute("aria-label", selected ? "Remove " + ocid + " from shortlist" : "Shortlist " + ocid);
+    button.disabled = !selected && shortlistedProcesses.size >= 20;
+  }
+}
 function drawShortlist(){
+  syncShortlistButtons();
   id("shortlist-status").textContent=`${shortlistedProcesses.size} of up to 20 processes shortlisted. Counts use only the current matching selection.`;
   id("shortlist-clear").disabled=id("export-shortlist").disabled=shortlistedProcesses.size===0;
   id("shortlist").replaceChildren(...shortlistSummaries().map(row=>{
@@ -342,6 +352,7 @@ function drawProcesses(rows) {
   processPage=0;drawProcessPage();
 }
 function drawProcessPage() {
+  shortlistButtons.clear();
   const first=processPage*20,shown=visibleProcesses.slice(first,first+20);
   id("process-first").disabled=id("process-previous").disabled=processPage===0;
   id("process-last").disabled=id("process-next").disabled=first+20>=visibleProcesses.length;
@@ -350,8 +361,22 @@ function drawProcessPage() {
     const tr=document.createElement("tr"),td=document.createElement("td"),button=document.createElement("button");
     button.type="button";button.className="process-link";button.textContent=row.ocid;
     button.addEventListener("click",()=>{id("process").value=row.ocid;id("process-match").value="exact";update();});td.append(button);tr.append(td);
-    for(const value of [row.count,row.first,row.last]){const cell=document.createElement("td");cell.textContent=value;tr.append(cell);}return tr;
+    for(const value of [row.count,row.first,row.last]){const cell=document.createElement("td");cell.textContent=value;tr.append(cell);}
+    const action = document.createElement("td"), toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "shortlist-toggle";
+    toggle.addEventListener("click", () => {
+      if (shortlistedProcesses.has(row.ocid)) shortlistedProcesses.delete(row.ocid);
+      else if (shortlistedProcesses.size < 20) shortlistedProcesses.add(row.ocid);
+      drawShortlist();
+      drawNoticeInspection();
+    });
+    shortlistButtons.set(row.ocid, toggle);
+    action.append(toggle);
+    tr.append(action);
+    return tr;
   }));
+  syncShortlistButtons();
 }
 for(const [name,step] of [["process-first","first"],["process-previous","previous"],["process-next","next"],["process-last","last"]])id(name).addEventListener("click",()=>{
   const last=Math.max(0,Math.ceil(visibleProcesses.length/20)-1);

@@ -172,3 +172,23 @@ const firstNoticeButton=get('notices').children[0].children[2].children[0];
 get('process').handlers.change();assert.equal(get('notices').children[0].children[2].children[0],firstNoticeButton);
 firstNoticeButton.click();assert(!get('shortlist-add').disabled);get('reset').click();
 console.log('Duplicate filter blur/change preserves notice button identity and its first click.');
+
+get("reset").click()
+get("shortlist-clear").click()
+const toggles = () => get("process-summary").children.map(row => row.children[4].children[0])
+const firstToggle = toggles()[0]
+for (const button of toggles()) button.click()
+assert.equal(firstToggle, toggles()[0])
+assert.equal(get("shortlist").children.length, 20)
+assert.equal(firstToggle.textContent, "Remove")
+get("process-next").click()
+assert(toggles().every(btn => btn.disabled))
+get("shortlist").children[0].children[4].children[0].click()
+assert(toggles().every(btn => !btn.disabled))
+toggles()[0].click()
+assert.equal(run("processPage"), 1)
+assert.equal(get("process").value, "")
+get("shortlist-clear").click()
+assert(toggles().every(btn => btn.textContent === "Add" && !btn.disabled))
+get("reset").click()
+console.log("Process shortlist actions preserve paging and respect capacity across pages.")

@@ -737,3 +737,20 @@ class DashboardTest(unittest.TestCase):
                 self.assertTrue(all(row["Export scope"]=="exact process history" for row in history))
                 self.assertTrue(all(set(json.loads(row["Query settings JSON"]))=={"process","asof"} for row in history))
             browser.close()
+
+    def test_shortlist_from_process_overview_preserves_page_and_focus(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_EXECUTABLE"))
+            page = browser.new_page()
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.locator("#process-next").click()
+            toggle = page.locator("#process-summary .shortlist-toggle").first
+            process = page.locator("#process-summary .process-link").first.inner_text()
+            toggle.focus()
+            toggle.press("Enter")
+            self.assertEqual(page.locator("#shortlist td").first.inner_text(), process)
+            self.assertTrue(toggle.evaluate("el => el === document.activeElement"))
+            self.assertIn("Showing 21–40", page.locator("#process-summary-status").inner_text())
+            toggle.press("Enter")
+            self.assertEqual(page.locator("#shortlist tr").count(), 0)
+            browser.close()
