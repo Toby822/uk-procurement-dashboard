@@ -112,3 +112,5 @@ In **Matching process overview**, choose **Add** beside a process to compare it 
 Expand **Matching shortlisted notices** to compare the underlying releases across all notice pages. **Export shortlisted notices CSV** preserves the visible sort order, active filters, sample fingerprint and IDs of the processes represented in the export. For historical analysis choose **At history cutoff**. A missing cutoff then leaves the list of releases empty and disables the download.
 
 Open **Matching shortlisted notices** and choose a notice ID to inspect its original indexed fields or export JSON. **Back to shortlisted notices** returns keyboard focus to the list without changing filters or pages.
+
+Use **Compare tags by process** to spot differences across shortlisted processes. Each bar is scaled to the largest cell in the current view. A notice tagged both award and contract counts once in each column. Tags with no matching releases disappear.

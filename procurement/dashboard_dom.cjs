@@ -269,3 +269,22 @@ console.log("Shortlisted release exports respect current sorting, latest-only mo
   assert(get("back-to-shortlist").hidden)
   get("inspection-clear").click()
 }
+
+{
+  for (const button of toggles().slice(0, 3)) button.click()
+  const [a,b,c] = priorIds()
+  const sample = [{ocid:a,tag:["award","award","contract"]}, {ocid:a,tag:["award"]}, {ocid:b,tag:["contract"]}]
+  run("drawTagMatrix(" + JSON.stringify(sample) + ")")
+  const cells = get("tag-counts").children
+  assert.deepEqual(cells.map(row => row.children.slice(1).map(td => td.children[0].textContent)),
+    [["2","1"],["0","1"],["0","0"]])
+  assert.equal(cells[2].children[0].textContent,c)
+  assert.equal(cells[0].children[2].children[1].children[0].style.width,"50%")
+  get("scope").value = "cutoff"
+  run("update()")
+  assert(get("shortlist-comparison").hidden)
+  assert.equal(get("tag-columns").children[0].children.length,1)
+  get("reset").click()
+  assert(!get("shortlist-comparison").hidden)
+  get("shortlist-clear").click()
+}

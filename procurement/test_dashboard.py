@@ -811,3 +811,19 @@ class DashboardTest(unittest.TestCase):
             self.assertTrue(page.locator("#shortlist-release-count:focus").count())
             self.assertEqual(page.url, before)
             browser.close()
+
+    def test_shortlisted_tag_comparison(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_EXECUTABLE"))
+            page = browser.new_page(viewport={"width": 390, "height": 844})
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.locator(".shortlist-toggle").first.click()
+            page.locator(".shortlist-toggle").nth(1).click()
+            page.locator("#compare-tags").click()
+            self.assertEqual(page.locator("#tag-counts tr").count(), 2)
+            self.assertGreater(page.locator("#tag-counts td").count(), 0)
+            self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 390)
+            page.locator("#scope").select_option("cutoff")
+            self.assertTrue(page.locator("#shortlist-comparison").is_hidden())
+            self.assertEqual(page.locator("#tag-counts td").count(), 0)
+            browser.close()

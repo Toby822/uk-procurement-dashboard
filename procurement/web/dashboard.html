@@ -35,7 +35,11 @@ button:disabled{cursor:default;opacity:.5}
 .history-controls input{max-width:100%}
 table{width:100%;border-collapse:collapse;font-size:.87rem;margin-top:13px;overflow-wrap:anywhere}
 th,td{text-align:left;padding:8px 5px;border-bottom:1px solid #e4edef}
-#shortlist-release-count{cursor:pointer;color:#115f5b;font-weight:650;padding:12px 0}
+#tag-matrix th{min-width:7rem}
+#tag-matrix th:first-child{position:sticky;left:0;background:white;width:9rem;min-width:9rem}
+#tag-matrix td{font-variant-numeric:tabular-nums}
+#tag-matrix .bar{height:6px;margin-top:4px}
+#shortlist-release-count,#compare-tags{cursor:pointer;color:#115f5b;font-weight:650;padding:12px 0}
 #shortlist-detail button{margin-top:8px;max-width:100%;height:auto}
 .shortlist-file{margin:12px 0;grid-template-columns:minmax(0,1fr)}
 .shortlist-file input{width:100%;max-width:28rem;height:auto;padding:8px}
@@ -127,6 +131,12 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <label class="shortlist-file">Merge saved shortlist
 <input id="load-shortlist" type="file" accept=".json,application/json"></label>
 <p id="shortlist-message" class="small" role="status"></p><p id="shortlist-status" class="small" role="status"></p><p class="small">Shortlist up to 20 processes from an inspected notice or the process overview. Counts and first/last dates describe current matching releases only; zero means none currently match. Filters do not remove shortlisted IDs. Save the list before reloading. Import adds IDs from the same sample without changing filters. Clear filters keeps the list.</p><div class="table-scroll"><table><thead><tr><th>Process ID</th><th>Matching releases</th><th>First matching publication UTC</th><th>Last matching publication UTC</th><th>Action</th></tr></thead><tbody id="shortlist"></tbody></table></div>
+<details id="shortlist-comparison" hidden>
+<summary id="compare-tags">Compare tags by process</summary>
+<p class="small">Each cell counts matching notices with that tag. A notice can appear in several columns. Bars share a scale across the table.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Shortlisted tag counts">
+<table id="tag-matrix" aria-labelledby="compare-tags"><thead id="tag-columns"></thead><tbody id="tag-counts"></tbody></table>
+</div></details>
 <details id="shortlist-detail">
 <summary id="shortlist-release-count">Matching shortlisted notices</summary>
 <p class="small">Across all pages in the current notice order. The same filters and publication scope apply.</p>
@@ -264,8 +274,50 @@ id("back-to-shortlist").addEventListener("click", () => {
   id("shortlist-detail").open = true;
   id("shortlist-release-count").focus();
 });
+function drawTagMatrix(rows) {
+  const counts = new Map([...shortlistedProcesses].map(ocid => [ocid, new Map()]));
+  const tags = [...new Set(rows.flatMap(row => row.tag))].sort();
+  let maximum = 0;
+  for (const row of rows) {
+    const process = counts.get(row.ocid);
+    for (const tag of new Set(row.tag)) {
+      const total = (process.get(tag) || 0) + 1;
+      process.set(tag, total);
+      maximum = Math.max(maximum, total);
+    }
+  }
+  id("shortlist-comparison").hidden = !tags.length;
+  const header = document.createElement("tr");
+  for (const label of ["Process ID", ...tags.map(tagLabel)]) {
+    const th = document.createElement("th");
+    th.scope = "col";
+    th.textContent = label;
+    header.append(th);
+  }
+  id("tag-columns").replaceChildren(header);
+  id("tag-counts").replaceChildren(...[...counts].map(([ocid, process]) => {
+    const tr = document.createElement("tr"), name = document.createElement("th");
+    name.scope = "row";
+    name.textContent = ocid;
+    tr.append(name);
+    for (const tag of tags) {
+      const n = process.get(tag) || 0;
+      const cell = document.createElement("td"), value = document.createElement("span");
+      value.textContent = String(n);
+      const bar = document.createElement("div"), fill = document.createElement("div");
+      bar.className = "bar";
+      bar.setAttribute("aria-hidden", "true");
+      fill.style.width = (100 * n / maximum) + "%";
+      bar.append(fill);
+      cell.append(value, bar);
+      tr.append(cell);
+    }
+    return tr;
+  }));
+}
 function drawShortlistNotices() {
   const rows = shortlistedNotices();
+  drawTagMatrix(rows);
   id("back-to-shortlist").hidden = !rows.length;
   id("shortlist-release-count").textContent = "Matching shortlisted notices (" + rows.length + ")";
   id("export-shortlist-notices").disabled = !rows.length;
