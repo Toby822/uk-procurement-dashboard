@@ -110,3 +110,5 @@ In **Matching process overview**, choose **Add** beside a process to compare it 
 **Save shortlist JSON** stores the ordered process IDs and sample fingerprint locally. **Merge saved shortlist** adds new IDs in file order, skips duplicates and keeps your current filters. A different sample, unknown ID or combined list over 20 leaves the current selection unchanged. Files contain identifiers, so review them before sharing.
 
 Expand **Matching shortlisted notices** to compare the underlying releases across all notice pages. **Export shortlisted notices CSV** preserves the visible sort order, active filters, sample fingerprint and IDs of the processes represented in the export. For historical analysis choose **At history cutoff**. A missing cutoff then leaves the list of releases empty and disables the download.
+
+Open **Matching shortlisted notices** and choose a notice ID to inspect its original indexed fields or export JSON. **Back to shortlisted notices** returns keyboard focus to the list without changing filters or pages.

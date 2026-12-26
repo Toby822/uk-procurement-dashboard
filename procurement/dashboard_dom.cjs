@@ -1,6 +1,7 @@
 // Execute the bundled dashboard JavaScript with a minimal DOM. Real-browser checks run separately.
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 class Element {
+ focus(){this.focused=true;}
  constructor(){this.value='';this.children=[];this.handlers={};this.style={};this.attributes={};}
  append(...items){this.children.push(...items);} replaceChildren(...items){this.children=items;}
  setAttribute(k,v){this.attributes[k]=String(v);} setCustomValidity(v){this.validityMessage=v;}
@@ -220,7 +221,7 @@ assert.ok(get("save-shortlist").disabled)
 console.log("Shortlist files merge atomically against the current sample and filters.")
 
 for (const button of toggles()) button.click()
-const selectedRows = () => get("shortlist-notices").children.map(row => row.children.map(td => td.textContent))
+const selectedRows = () => get("shortlist-notices").children.map(row => row.children.map(td => td.children[0]?.textContent ?? td.textContent))
 assert(selectedRows().length > 25)
 get("sort").value = "latest"
 run("update()")
@@ -251,3 +252,20 @@ get("shortlist-clear").click()
 assert.equal(selectedRows().length, 0)
 get("reset").click()
 console.log("Shortlisted release exports respect current sorting, latest-only mode and both UTC boundaries.")
+
+{
+  toggles()[0].click()
+  const before = location.hash
+  const cells = get("shortlist-notices").children.at(-1).children
+  cells[2].children[0].click()
+  const item = JSON.parse(get("notice-json").textContent)
+  assert.equal(item.id, cells[2].children[0].textContent)
+  assert.equal(item.ocid, cells[1].textContent)
+  assert(get("notice-inspector").focused)
+  get("back-to-shortlist").click()
+  assert(get("shortlist-release-count").focused)
+  assert.equal(location.hash, before)
+  get("shortlist-clear").click()
+  assert(get("back-to-shortlist").hidden)
+  get("inspection-clear").click()
+}

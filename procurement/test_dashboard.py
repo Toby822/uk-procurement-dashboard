@@ -793,3 +793,21 @@ class DashboardTest(unittest.TestCase):
             self.assertTrue(page.locator("#export-shortlist-notices").is_disabled())
             self.assertEqual(page.locator("#shortlist-notices tr").count(), 0)
             browser.close()
+
+    def test_inspect_shortlisted_notice_and_return(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_EXECUTABLE"))
+            page = browser.new_page(viewport={"width": 390, "height": 844})
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.locator(".shortlist-toggle").first.click()
+            page.locator("#shortlist-release-count").click()
+            button = page.locator("#shortlist-notices button").last
+            expected = button.inner_text()
+            before = page.url
+            button.press("Enter")
+            self.assertEqual(json.loads(page.locator("#notice-json").inner_text())["id"], expected)
+            self.assertTrue(page.locator("#notice-inspector:focus").count())
+            page.locator("#back-to-shortlist").click()
+            self.assertTrue(page.locator("#shortlist-release-count:focus").count())
+            self.assertEqual(page.url, before)
+            browser.close()
