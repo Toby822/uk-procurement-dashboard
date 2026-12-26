@@ -827,3 +827,22 @@ class DashboardTest(unittest.TestCase):
             self.assertTrue(page.locator("#shortlist-comparison").is_hidden())
             self.assertEqual(page.locator("#tag-counts td").count(), 0)
             browser.close()
+
+    def test_undo_shortlist_after_filter_change(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_EXECUTABLE"))
+            page = browser.new_page(viewport={"width": 390, "height": 844})
+            page.goto(DASHBOARD.resolve().as_uri())
+            undo = page.locator("#undo-shortlist")
+            self.assertTrue(undo.is_disabled())
+            page.locator(".shortlist-toggle").first.click()
+            page.locator(".shortlist-toggle").nth(1).click()
+            ids = page.locator("#shortlist td:first-child").all_text_contents()
+            page.locator("#shortlist-clear").click()
+            page.locator("#scope").select_option("cutoff")
+            undo.click()
+            self.assertEqual(page.locator("#shortlist td:first-child").all_text_contents(), ids)
+            self.assertEqual(page.locator("#shortlist td:nth-child(2)").all_text_contents(), ["0", "0"])
+            self.assertEqual(page.locator("#scope").input_value(), "cutoff")
+            self.assertTrue(undo.is_disabled())
+            browser.close()

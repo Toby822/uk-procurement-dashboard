@@ -126,7 +126,7 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <nav class="pagination" aria-label="Notice pages"><label>Notices per page<select id="page-size"><option value="">25</option><option value="50">50</option><option value="100">100</option></select></label><button id="first-page" type="button">First page</button><button id="previous" type="button">Previous</button><span id="page-status" role="status"></span><button id="next" type="button">Next</button><button id="last-page" type="button">Last page</button></nav>
 </section>
 <section id="notice-inspector" tabindex="-1" class="panel" style="margin-top:16px"><h2>Inspect a matching notice</h2><p id="inspection-status" class="small" role="status"></p><div class="history-controls"><button id="inspection-previous" type="button">Previous matching notice</button><button id="inspection-next" type="button">Next matching notice</button><button id="inspection-clear" type="button">Clear inspected notice</button><button id="shortlist-add" type="button">Shortlist inspected process</button><button id="back-to-shortlist" type="button" hidden>Back to shortlisted notices</button><button id="export-notice" type="button">Export inspected notice JSON</button></div><pre id="notice-json" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:.875rem"></pre><p class="small">Select a Notice ID in the matching table or shortlisted notices. This shows the original four indexed metadata fields, not full tender documents. Inspection follows the current matching order and clears when its release no longer matches. It changes no filters.</p></section>
-<section class="panel" style="margin-top:16px"><h2>Process shortlist</h2><div class="history-controls"><button id="shortlist-clear" type="button">Clear shortlist</button><button id="export-shortlist" type="button">Export shortlist CSV</button>
+<section class="panel" style="margin-top:16px"><h2>Process shortlist</h2><div class="history-controls"><button id="shortlist-clear" type="button">Clear shortlist</button><button id="undo-shortlist" type="button" disabled>Undo last shortlist change</button><button id="export-shortlist" type="button">Export shortlist CSV</button>
 <button id="save-shortlist" type="button">Save shortlist JSON</button></div>
 <label class="shortlist-file">Merge saved shortlist
 <input id="load-shortlist" type="file" accept=".json,application/json"></label>
@@ -232,7 +232,30 @@ function renderNotices() {
   id("next").disabled = start + pageSize() >= visibleNotices.length;
 }
 
-const shortlistedProcesses=new Set();
+let shortlistedProcesses = new Set();
+let previousShortlist = null;
+function changeShortlist(next) {
+  previousShortlist = shortlistedProcesses;
+  shortlistedProcesses = next;
+  id("shortlist-message").textContent = "";
+  drawShortlist();
+  drawNoticeInspection();
+}
+function toggleProcess(ocid) {
+  const next = new Set(shortlistedProcesses);
+  if (next.has(ocid)) next.delete(ocid);
+  else if (next.size < 20) next.add(ocid);
+  else return;
+  changeShortlist(next);
+}
+id("undo-shortlist").addEventListener("click", () => {
+  if (!previousShortlist) return;
+  shortlistedProcesses = previousShortlist;
+  previousShortlist = null;
+  drawShortlist();
+  drawNoticeInspection();
+  id("shortlist-message").textContent = "Last shortlist change undone. Current filters retained.";
+});
 let inspectedNotice=null;
 function inspectNotice(row){inspectedNotice={ocid:row.ocid,id:row.id};drawNoticeInspection();}
 function drawNoticeInspection(){
@@ -346,13 +369,14 @@ id("export-shortlist-notices").addEventListener("click", () => {
   if (rows.length) downloadCsv(rows, "procurement-shortlisted-notices.csv", "matching shortlisted notices");
 });
 function drawShortlist(){
+  id("undo-shortlist").disabled = previousShortlist === null;
   drawShortlistNotices();
   syncShortlistButtons();
   id("shortlist-status").textContent=`${shortlistedProcesses.size} of up to 20 processes shortlisted. Counts use only the current matching selection.`;
   id("save-shortlist").disabled=id("shortlist-clear").disabled=id("export-shortlist").disabled=shortlistedProcesses.size===0;
   id("shortlist").replaceChildren(...shortlistSummaries().map(row=>{
     const tr=document.createElement("tr");for(const value of [row.ocid,row.count,row.first||"—",row.last||"—"]){const td=document.createElement("td");td.textContent=value;tr.append(td);}
-    const td=document.createElement("td"),button=document.createElement("button");button.type="button";button.textContent="Remove";button.setAttribute("aria-label",`Remove shortlisted process ${row.ocid}`);button.addEventListener("click",()=>{shortlistedProcesses.delete(row.ocid);drawShortlist();drawNoticeInspection();});td.append(button);tr.append(td);return tr;
+    const td=document.createElement("td"),button=document.createElement("button");button.type="button";button.textContent="Remove";button.setAttribute("aria-label",`Remove shortlisted process ${row.ocid}`);button.addEventListener("click",()=>toggleProcess(row.ocid));td.append(button);tr.append(td);return tr;
   }));
 }
 function mergeShortlist(payload) {
@@ -367,9 +391,7 @@ function mergeShortlist(payload) {
   const merged = new Set([...shortlistedProcesses, ...ids]);
   if (merged.size > 20) throw new Error("Remove some processes first. The combined list exceeds 20.");
   const added = merged.size - shortlistedProcesses.size;
-  for (const ocid of merged) shortlistedProcesses.add(ocid);
-  drawShortlist();
-  drawNoticeInspection();
+  if (added) changeShortlist(merged);
   return added;
 }
 id("save-shortlist").addEventListener("click", () => {
@@ -400,9 +422,11 @@ id("load-shortlist").addEventListener("change", async event => {
 id("shortlist-add").addEventListener("click",()=>{
   if(!inspectedNotice||shortlistedProcesses.size>=20)return;
   const row=visibleNotices.find(row=>row.ocid===inspectedNotice.ocid&&row.id===inspectedNotice.id);if(!row)return;
-  shortlistedProcesses.add(row.ocid);drawShortlist();drawNoticeInspection();
+  if (!shortlistedProcesses.has(row.ocid)) toggleProcess(row.ocid);
 });
-id("shortlist-clear").addEventListener("click",()=>{shortlistedProcesses.clear();drawShortlist();drawNoticeInspection();});
+id("shortlist-clear").addEventListener("click",() => {
+  if (shortlistedProcesses.size) changeShortlist(new Set());
+});
 id("export-shortlist").addEventListener("click",()=>downloadRows([["Process ID","Matching releases","First matching publication UTC","Last matching publication UTC","Sample SHA-256","Filter settings JSON"],...shortlistSummaries().map(row=>[row.ocid,row.count,row.first,row.last,sourceInfo.sha256,JSON.stringify(Object.fromEntries(filterNames.map(name=>[name,id(name).value])))])],"procurement-process-shortlist.csv"));
 id("print-view").addEventListener("click",()=>window.print());
 id("previous").addEventListener("click", () => { if (currentPage > 0) { currentPage--; renderNotices(); } });
@@ -512,12 +536,7 @@ function drawProcessPage() {
     const action = document.createElement("td"), toggle = document.createElement("button");
     toggle.type = "button";
     toggle.className = "shortlist-toggle";
-    toggle.addEventListener("click", () => {
-      if (shortlistedProcesses.has(row.ocid)) shortlistedProcesses.delete(row.ocid);
-      else if (shortlistedProcesses.size < 20) shortlistedProcesses.add(row.ocid);
-      drawShortlist();
-      drawNoticeInspection();
-    });
+    toggle.addEventListener("click", () => toggleProcess(row.ocid));
     shortlistButtons.set(row.ocid, toggle);
     action.append(toggle);
     tr.append(action);
