@@ -144,7 +144,9 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <div class="table-scroll"><table><thead><tr><th>Published UTC</th><th>Process ID</th><th>Notice ID</th><th>Tags</th></tr></thead>
 <tbody id="shortlist-notices"></tbody></table></div></details></section>
 <section class="panel" style="margin-top:16px"><h2>Matching release counts per process</h2><p class="small">Each process belongs to one bucket according to its matching cached release count. This describes the current filtered sample, not complete process histories.</p><button id="export-frequency" type="button">Export process frequency CSV</button><div class="table-scroll"><table><thead><tr><th>Matching releases per process</th><th>Processes</th><th>Matching releases</th><th>Share of matching processes</th></tr></thead><tbody id="frequency"></tbody></table></div></section>
-<section class="panel" style="margin-top:16px"><h2>Matching process overview</h2><button id="export-processes" type="button">Export process summary CSV</button><nav class="pagination" aria-label="Process summary pages"><button id="process-first" type="button">First process page</button><button id="process-previous" type="button">Previous process page</button><button id="process-next" type="button">Next process page</button><button id="process-last" type="button">Last process page</button></nav><p id="process-summary-status" class="small"></p><p class="small">Counts and first/last publications cover only the matching cached releases. Select a process to inspect it. Summary export includes every matching process.</p><div class="table-scroll"><table><thead><tr><th>Process ID</th><th>Matching releases</th><th>First matching publication UTC</th><th>Last matching publication UTC</th><th>Shortlist</th></tr></thead><tbody id="process-summary"></tbody></table></div></section>
+<section class="panel" style="margin-top:16px"><h2>Matching process overview</h2><button id="export-processes" type="button">Export process summary CSV</button><button id="shortlist-page" type="button">Shortlist this page</button>
+<p class="small" id="page-capacity" role="status"></p>
+<nav class="pagination" aria-label="Process summary pages"><button id="process-first" type="button">First process page</button><button id="process-previous" type="button">Previous process page</button><button id="process-next" type="button">Next process page</button><button id="process-last" type="button">Last process page</button></nav><p id="process-summary-status" class="small"></p><p class="small">Counts and first/last publications cover only the matching cached releases. Select a process to inspect it. Summary export includes every matching process.</p><div class="table-scroll"><table><thead><tr><th>Process ID</th><th>Matching releases</th><th>First matching publication UTC</th><th>Last matching publication UTC</th><th>Shortlist</th></tr></thead><tbody id="process-summary"></tbody></table></div></section>
 <section class="panel" style="margin-top:16px">
 <h2>Publication history</h2>
 <div class="history-controls"><label>As of (UTC) <input id="asof" type="datetime-local" step="1"></label><button id="earlier-cutoff" type="button">Previous cached publication</button><button id="later-cutoff" type="button">Next cached publication</button><button id="sample" type="button">Load a sample process</button><button id="clear-cutoff" type="button">Show all cached history</button><button id="export-history" type="button">Export history CSV</button></div>
@@ -282,7 +284,21 @@ function shortlistSummaries(){
   return [...shortlistedProcesses].map(ocid=>matching.get(ocid)||{ocid,count:0,first:"",last:""});
 }
 const shortlistButtons = new Map();
+function pageAdditions() {
+  return [...shortlistButtons.keys()].filter(ocid => !shortlistedProcesses.has(ocid))
+}
+id("shortlist-page").addEventListener("click", () => {
+  const additions = pageAdditions()
+  if (!additions.length || additions.length + shortlistedProcesses.size > 20) return
+  changeShortlist(new Set([...shortlistedProcesses, ...additions]))
+})
 function syncShortlistButtons() {
+  const n = pageAdditions().length
+  const available = 20 - shortlistedProcesses.size
+  id("shortlist-page").disabled = !n || n > available
+  id("page-capacity").textContent = n > available
+    ? "This page needs " + n + " spaces. Only " + available + " free. Add individual processes instead."
+    : n + " new on this page · " + available + " spaces free."
   for (const [ocid, button] of shortlistButtons) {
     const selected = shortlistedProcesses.has(ocid);
     button.textContent = selected ? "Remove" : "Add";

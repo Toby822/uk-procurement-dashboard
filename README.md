@@ -116,3 +116,5 @@ Open **Matching shortlisted notices** and choose a notice ID to inspect its orig
 Use **Compare tags by process** to spot differences across shortlisted processes. Each bar is scaled to the largest cell in the current view. A notice tagged both award and contract counts once in each column. Tags with no matching releases disappear.
 
 **Undo last shortlist change** restores the previous list in its original order after an addition, removal, clear or merge. It keeps the current filters and recalculates matching counts. The undo history lasts for one change in the current tab and resets on reload.
+
+**Shortlist this page** adds all new processes on the current process page in display order. Existing entries stay in place. If the page exceeds the available spaces, add individual rows instead. One undo reverses the whole addition.

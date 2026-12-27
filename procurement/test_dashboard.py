@@ -846,3 +846,21 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(page.locator("#scope").input_value(), "cutoff")
             self.assertTrue(undo.is_disabled())
             browser.close()
+
+    def test_shortlist_page_capacity(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_EXECUTABLE"))
+            page = browser.new_page(viewport={"width": 390, "height": 844})
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.locator(".shortlist-toggle").first.click()
+            add = page.locator("#shortlist-page")
+            add.click()
+            self.assertEqual(page.locator("#shortlist tr").count(), 20)
+            page.locator("#undo-shortlist").click()
+            self.assertEqual(page.locator("#shortlist tr").count(), 1)
+            page.locator("#process-next").click()
+            self.assertTrue(add.is_disabled())
+            page.locator("#process-last").click()
+            add.click()
+            self.assertEqual(page.locator("#shortlist tr").count(), 1 + page.locator(".shortlist-toggle").count())
+            browser.close()

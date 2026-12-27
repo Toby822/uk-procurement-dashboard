@@ -325,3 +325,25 @@ console.log("Shortlisted release exports respect current sorting, latest-only mo
   get("inspection-clear").click()
 }
 console.log("Shortlist undo restores order and respects current filters after clears, removals, additions and merges.")
+
+{
+  const add = get("shortlist-page")
+  toggles()[1].click()
+  const original = priorIds()
+  add.click()
+  assert.equal(priorIds().length,20)
+  assert.equal(priorIds()[0],original[0])
+  assert(add.disabled)
+  get("undo-shortlist").click()
+  assert.deepEqual(priorIds(),original)
+  get("process-next").click()
+  assert(add.disabled)
+  add.click()
+  assert.deepEqual(priorIds(),original)
+  get("process-last").click()
+  assert(!add.disabled)
+  add.click()
+  assert.equal(priorIds().length,1+toggles().length)
+  get("shortlist-clear").click()
+  get("reset").click()
+}
