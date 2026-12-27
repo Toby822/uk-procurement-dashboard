@@ -883,3 +883,23 @@ class DashboardTest(unittest.TestCase):
             self.assertGreater(page.locator("#activity-days button").count(), 1)
             self.assertEqual(page.evaluate("document.documentElement.scrollWidth"), 390)
             browser.close()
+
+    def test_shortlist_update_pairs(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_EXECUTABLE"))
+            page = browser.new_page(viewport={"width": 390, "height": 844})
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.locator("#shortlist-page").click()
+            page.locator("#updates-heading").click()
+            pairs = page.locator("#update-pairs tr")
+            self.assertGreater(pairs.count(), 0)
+            before = pairs.all_text_contents()
+            page.locator("#sort").select_option("latest")
+            self.assertEqual(pairs.all_text_contents(), before)
+            with page.expect_download() as download:
+                page.locator("#save-updates").click()
+            self.assertEqual(download.value.suggested_filename, "shortlisted-notice-changes.csv")
+            page.locator("#release-view").select_option("latest")
+            self.assertEqual(pairs.count(), 0)
+            self.assertTrue(page.locator("#shortlist-updates").is_hidden())
+            browser.close()

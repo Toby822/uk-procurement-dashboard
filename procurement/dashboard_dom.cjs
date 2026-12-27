@@ -368,3 +368,33 @@ console.log("Shortlist undo restores order and respects current filters after cl
   get("reset").click()
   get("shortlist-clear").click()
 }
+
+{
+  const releases = [
+    {ocid:"a",id:"3",time:"2025-01-02T01:00:00Z",tag:["award"]},
+    {ocid:"b",id:"2",time:"2025-01-02T00:30:00Z",tag:["award"]},
+    {ocid:"a",id:"1",time:"2025-01-02T00:00:00Z",tag:["tender"]},
+    {ocid:"a",id:"4",time:"2025-01-02T01:00:00Z",tag:["contract","award"]}
+  ]
+  const updates = run("shortlistUpdates")(releases)
+  assert.equal(updates.length,2)
+  assert.equal(updates[0].hours,1)
+  assert.equal(updates[0].removed.join(),"tender")
+  assert.equal(updates[1].added.join(),"contract")
+  assert.equal(updates[1].hours,0)
+  assert.equal(updates[1].previous.id,"3")
+  assert.equal(releases[0].id,"3")
+  get("shortlist-page").click()
+  const count = get("update-pairs").children.length
+  assert.equal(count,selectedRows().length-priorIds().length)
+  get("save-updates").click()
+  const csv = downloaded.parts.join("")
+  assert(csv.includes(run("sourceInfo.sha256")))
+  assert.equal(csv.split("\r\n").length,count+2)
+  get("release-view").value="latest"
+  run("update()")
+  assert(get("save-updates").disabled)
+  assert.equal(get("update-pairs").children.length,0)
+  get("reset").click()
+  get("shortlist-clear").click()
+}

@@ -39,7 +39,7 @@ th,td{text-align:left;padding:8px 5px;border-bottom:1px solid #e4edef}
 #tag-matrix th:first-child{position:sticky;left:0;background:white;width:9rem;min-width:9rem}
 #tag-matrix td{font-variant-numeric:tabular-nums}
 #tag-matrix .bar{height:6px;margin-top:4px}
-#shortlist-release-count,#activity-heading,#compare-tags{cursor:pointer;color:#115f5b;font-weight:650;padding:12px 0}
+#shortlist-release-count,#activity-heading,#updates-heading,#compare-tags{cursor:pointer;color:#115f5b;font-weight:650;padding:12px 0}
 #shortlist-detail button{margin-top:8px;max-width:100%;height:auto}
 .shortlist-file{margin:12px 0;grid-template-columns:minmax(0,1fr)}
 .shortlist-file input{width:100%;max-width:28rem;height:auto;padding:8px}
@@ -142,6 +142,13 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <label>Count per day<select id="activity-unit"><option value="notices">Matching notices</option><option value="processes">Distinct matching processes</option></select></label>
 <p class="small">Only days with matches appear. Each process can count once per day in process mode. Choose a date to filter the whole dashboard.</p>
 <div id="activity-days" class="chart"></div>
+</details>
+<details id="shortlist-updates" hidden>
+<summary id="updates-heading">Changes between matching shortlisted notices</summary>
+<p class="small">Each pair belongs to one process. Filters may skip intervening notices. Equal timestamps use notice ID order and do not establish a sequence of events.</p>
+<button type="button" id="save-updates">Export matching changes CSV</button>
+<div class="table-scroll"><table><thead><tr><th>Process</th><th>Earlier ID</th><th>Next ID</th><th>Added tags</th><th>Removed tags</th><th>Hours</th></tr></thead>
+<tbody id="update-pairs"></tbody></table></div>
 </details>
 <details id="shortlist-detail">
 <summary id="shortlist-release-count">Matching shortlisted notices</summary>
@@ -381,9 +388,44 @@ function drawShortlistActivity(rows) {
   })
 }
 id("activity-unit").addEventListener("change", () => drawShortlistActivity(shortlistedNotices()))
+function shortlistUpdates(rows) {
+  const groups = new Map()
+  for (const row of rows) {
+    if (!groups.has(row.ocid)) groups.set(row.ocid, [])
+    groups.get(row.ocid).push(row)
+  }
+  const chronological = (a,b) => a.time.localeCompare(b.time) || a.id.localeCompare(b.id)
+  return [...groups.values()].flatMap(group => historyDiagnostics(group.sort(chronological)))
+    .sort((a,b) => chronological(a.current,b.current) || a.current.ocid.localeCompare(b.current.ocid))
+}
+function drawShortlistUpdates(rows) {
+  const pairs = shortlistUpdates(rows)
+  id("shortlist-updates").hidden = id("save-updates").disabled = !pairs.length
+  id("update-pairs").replaceChildren(...pairs.map(({previous,current,added,removed,hours}) => {
+    const tr = document.createElement("tr")
+    for (const item of [current.ocid, previous.id, current.id, added.join(", ") || "—",
+                        removed.join(", ") || "—", hours.toFixed(2)]) {
+      const cell = document.createElement("td")
+      cell.textContent = item
+      tr.append(cell)
+    }
+    return tr
+  }))
+}
+id("save-updates").addEventListener("click", () => {
+  const pairs = shortlistUpdates(shortlistedNotices())
+  if (!pairs.length) return
+  const filters = JSON.stringify(Object.fromEntries(filterNames.map(name => [name,id(name).value])))
+  downloadRows([["Process ID","Previous matching ID","Previous UTC","Next matching ID","Next UTC",
+    "Added tags JSON","Removed tags JSON","Gap hours","Filter settings JSON","Sample SHA-256"],
+    ...pairs.map(({previous,current,added,removed,hours}) => [current.ocid,previous.id,previous.time,
+      current.id,current.time,JSON.stringify(added),JSON.stringify(removed),hours,filters,sourceInfo.sha256])
+  ], "shortlisted-notice-changes.csv")
+})
 function drawShortlistNotices() {
   const rows = shortlistedNotices();
   drawShortlistActivity(rows)
+  drawShortlistUpdates(rows)
   drawTagMatrix(rows);
   id("back-to-shortlist").hidden = !rows.length;
   id("shortlist-release-count").textContent = "Matching shortlisted notices (" + rows.length + ")";
