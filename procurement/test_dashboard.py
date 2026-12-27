@@ -864,3 +864,22 @@ class DashboardTest(unittest.TestCase):
             add.click()
             self.assertEqual(page.locator("#shortlist tr").count(), 1 + page.locator(".shortlist-toggle").count())
             browser.close()
+
+    def test_daily_shortlist_drilldown(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_EXECUTABLE"))
+            page = browser.new_page(viewport={"width": 390, "height": 844})
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.locator("#shortlist-page").click()
+            page.locator("#activity-heading").click()
+            page.locator("#activity-unit").select_option("processes")
+            button = page.locator("#activity-days button").first
+            day = button.inner_text()
+            button.click()
+            self.assertEqual(page.locator("#from").input_value(), day)
+            self.assertEqual(page.locator("#to").input_value(), day)
+            self.assertEqual(page.locator("#activity-days button").count(), 1)
+            page.locator("#undo-filters").click()
+            self.assertGreater(page.locator("#activity-days button").count(), 1)
+            self.assertEqual(page.evaluate("document.documentElement.scrollWidth"), 390)
+            browser.close()

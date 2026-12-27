@@ -347,3 +347,24 @@ console.log("Shortlist undo restores order and respects current filters after cl
   get("shortlist-clear").click()
   get("reset").click()
 }
+
+{
+  get("shortlist-page").click()
+  const days = () => get("activity-days").children
+  const total = () => days().reduce((sum,row)=>sum+Number(row.children[2].textContent),0)
+  assert.equal(total(),selectedRows().length)
+  get("activity-unit").value = "processes"
+  get("activity-unit").handlers.change()
+  assert.equal(total(),new Set(selectedRows().map(r=>r[0].slice(0,10)+r[1])).size)
+  const day = days()[0].children[0].textContent
+  days()[0].children[0].click()
+  assert.equal(get("from").value,day)
+  assert.equal(get("to").value,day)
+  assert(selectedRows().every(r=>r[0].startsWith(day)))
+  get("scope").value = "cutoff"
+  run("update()")
+  assert.equal(days().length,0)
+  assert(get("shortlist-activity").hidden)
+  get("reset").click()
+  get("shortlist-clear").click()
+}

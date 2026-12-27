@@ -118,3 +118,5 @@ Use **Compare tags by process** to spot differences across shortlisted processes
 **Undo last shortlist change** restores the previous list in its original order after an addition, removal, clear or merge. It keeps the current filters and recalculates matching counts. The undo history lasts for one change in the current tab and resets on reload.
 
 **Shortlist this page** adds all new processes on the current process page in display order. Existing entries stay in place. If the page exceeds the available spaces, add individual rows instead. One undo reverses the whole addition.
+
+Expand **Shortlist activity by UTC day** to see whether a burst of notices came from several processes or multiple publications for one process. Switch the count without changing the selection. Choose a day to set both date filters, then undo the filter change to return.

@@ -39,7 +39,7 @@ th,td{text-align:left;padding:8px 5px;border-bottom:1px solid #e4edef}
 #tag-matrix th:first-child{position:sticky;left:0;background:white;width:9rem;min-width:9rem}
 #tag-matrix td{font-variant-numeric:tabular-nums}
 #tag-matrix .bar{height:6px;margin-top:4px}
-#shortlist-release-count,#compare-tags{cursor:pointer;color:#115f5b;font-weight:650;padding:12px 0}
+#shortlist-release-count,#activity-heading,#compare-tags{cursor:pointer;color:#115f5b;font-weight:650;padding:12px 0}
 #shortlist-detail button{margin-top:8px;max-width:100%;height:auto}
 .shortlist-file{margin:12px 0;grid-template-columns:minmax(0,1fr)}
 .shortlist-file input{width:100%;max-width:28rem;height:auto;padding:8px}
@@ -137,6 +137,12 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <div class="table-scroll" tabindex="0" role="region" aria-label="Shortlisted tag counts">
 <table id="tag-matrix" aria-labelledby="compare-tags"><thead id="tag-columns"></thead><tbody id="tag-counts"></tbody></table>
 </div></details>
+<details id="shortlist-activity" hidden>
+<summary id="activity-heading">Shortlist activity by UTC day</summary>
+<label>Count per day<select id="activity-unit"><option value="notices">Matching notices</option><option value="processes">Distinct matching processes</option></select></label>
+<p class="small">Only days with matches appear. Each process can count once per day in process mode. Choose a date to filter the whole dashboard.</p>
+<div id="activity-days" class="chart"></div>
+</details>
 <details id="shortlist-detail">
 <summary id="shortlist-release-count">Matching shortlisted notices</summary>
 <p class="small">Across all pages in the current notice order. The same filters and publication scope apply.</p>
@@ -354,8 +360,30 @@ function drawTagMatrix(rows) {
     return tr;
   }));
 }
+function drawShortlistActivity(rows) {
+  const days = new Map()
+  for (const row of rows) {
+    const day = row.time.slice(0, 10)
+    if (!days.has(day)) days.set(day, {notices:0, processes:new Set()})
+    const bucket = days.get(day)
+    bucket.notices++
+    bucket.processes.add(row.ocid)
+  }
+  const distinct = id("activity-unit").value === "processes"
+  const pairs = [...days.keys()].sort().map(day => {
+    const bucket = days.get(day)
+    return [day, distinct ? bucket.processes.size : bucket.notices]
+  })
+  id("shortlist-activity").hidden = !pairs.length
+  chart(id("activity-days"), pairs, day => {
+    id("from").value = id("to").value = day
+    update()
+  })
+}
+id("activity-unit").addEventListener("change", () => drawShortlistActivity(shortlistedNotices()))
 function drawShortlistNotices() {
   const rows = shortlistedNotices();
+  drawShortlistActivity(rows)
   drawTagMatrix(rows);
   id("back-to-shortlist").hidden = !rows.length;
   id("shortlist-release-count").textContent = "Matching shortlisted notices (" + rows.length + ")";
