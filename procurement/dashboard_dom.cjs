@@ -398,3 +398,26 @@ console.log("Shortlist undo restores order and respects current filters after cl
   get("reset").click()
   get("shortlist-clear").click()
 }
+
+{
+  const filter = get("change-kind")
+  const sample = [{added:["a"],removed:[]},{added:[],removed:["a"]},{added:["b"],removed:["a"]},{added:[],removed:[]}]
+  for (const [kind,n] of [["changed",3],["added",2],["removed",2],["same",1]]) {
+    filter.value = kind
+    assert.equal(run("filterUpdates")(sample).length,n)
+  }
+  get("shortlist-page").click()
+  const before = location.hash
+  filter.handlers.change()
+  const n = get("update-pairs").children.length
+  if(n) {
+    get("save-updates").click()
+    const csv = downloaded.parts.join("")
+    assert.equal(csv.split("\r\n").length,n+2)
+    assert(csv.includes('"same"'))
+  }
+  assert.equal(location.hash,before)
+  filter.value=""
+  filter.handlers.change()
+  get("shortlist-clear").click()
+}

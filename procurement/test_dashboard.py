@@ -903,3 +903,22 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(pairs.count(), 0)
             self.assertTrue(page.locator("#shortlist-updates").is_hidden())
             browser.close()
+
+    def test_filter_update_kinds(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_EXECUTABLE"))
+            page = browser.new_page(viewport={"width": 390, "height": 844})
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.locator("#shortlist-page").click()
+            page.locator("#updates-heading").click()
+            pairs = page.locator("#update-pairs tr")
+            total = pairs.count()
+            before = page.url
+            counts = []
+            for kind in ("changed", "same"):
+                page.locator("#change-kind").select_option(kind)
+                counts.append(pairs.count())
+                self.assertEqual(page.locator("#save-updates").is_disabled(), not counts[-1])
+            self.assertEqual(sum(counts), total)
+            self.assertEqual(page.url, before)
+            browser.close()

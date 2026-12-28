@@ -122,3 +122,5 @@ Use **Compare tags by process** to spot differences across shortlisted processes
 Expand **Shortlist activity by UTC day** to see whether a burst of notices came from several processes or multiple publications for one process. Switch the count without changing the selection. Choose a day to set both date filters, then undo the filter change to return.
 
 **Changes between matching shortlisted notices** compares successive matches within each process in UTC order, regardless of display sorting. Export the added and removed tags with the time gap, active filters and source fingerprint. A filtered pair may span hidden releases. Latest-only mode has no pairs.
+
+Use **Show matching pairs** to isolate added, removed, changed or unchanged tags. A replacement appears in both the added and removed views. Filtering happens after pairing, so it cannot create new neighbours. The local control affects the changes table and its CSV only.

@@ -146,6 +146,11 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <details id="shortlist-updates" hidden>
 <summary id="updates-heading">Changes between matching shortlisted notices</summary>
 <p class="small">Each pair belongs to one process. Filters may skip intervening notices. Equal timestamps use notice ID order and do not establish a sequence of events.</p>
+<label>Show matching pairs<select id="change-kind">
+<option value="">All pairs</option><option value="changed">Tags changed</option>
+<option value="added">Tags added</option><option value="removed">Tags removed</option>
+<option value="same">Same tags</option></select></label>
+<p class="small" role="status" id="change-count"></p>
 <button type="button" id="save-updates">Export matching changes CSV</button>
 <div class="table-scroll"><table><thead><tr><th>Process</th><th>Earlier ID</th><th>Next ID</th><th>Added tags</th><th>Removed tags</th><th>Hours</th></tr></thead>
 <tbody id="update-pairs"></tbody></table></div>
@@ -398,9 +403,23 @@ function shortlistUpdates(rows) {
   return [...groups.values()].flatMap(group => historyDiagnostics(group.sort(chronological)))
     .sort((a,b) => chronological(a.current,b.current) || a.current.ocid.localeCompare(b.current.ocid))
 }
+function filterUpdates(pairs) {
+  const kind = id("change-kind").value
+  return pairs.filter(({added,removed}) => {
+    if (kind === "added") return added.length
+    if (kind === "removed") return removed.length
+    if (kind === "same") return !added.length && !removed.length
+    if (kind === "changed") return added.length || removed.length
+    return true
+  })
+}
+id("change-kind").addEventListener("change", () => drawShortlistUpdates(shortlistedNotices()))
 function drawShortlistUpdates(rows) {
-  const pairs = shortlistUpdates(rows)
-  id("shortlist-updates").hidden = id("save-updates").disabled = !pairs.length
+  const all = shortlistUpdates(rows)
+  const pairs = filterUpdates(all)
+  id("shortlist-updates").hidden = !all.length
+  id("save-updates").disabled = !pairs.length
+  id("change-count").textContent = pairs.length + " of " + all.length + " pairs displayed. CSV includes displayed pairs only."
   id("update-pairs").replaceChildren(...pairs.map(({previous,current,added,removed,hours}) => {
     const tr = document.createElement("tr")
     for (const item of [current.ocid, previous.id, current.id, added.join(", ") || "—",
@@ -413,13 +432,13 @@ function drawShortlistUpdates(rows) {
   }))
 }
 id("save-updates").addEventListener("click", () => {
-  const pairs = shortlistUpdates(shortlistedNotices())
+  const pairs = filterUpdates(shortlistUpdates(shortlistedNotices()))
   if (!pairs.length) return
   const filters = JSON.stringify(Object.fromEntries(filterNames.map(name => [name,id(name).value])))
   downloadRows([["Process ID","Previous matching ID","Previous UTC","Next matching ID","Next UTC",
-    "Added tags JSON","Removed tags JSON","Gap hours","Filter settings JSON","Sample SHA-256"],
+    "Added tags JSON","Removed tags JSON","Gap hours","Filter settings JSON","Sample SHA-256","Pair filter"],
     ...pairs.map(({previous,current,added,removed,hours}) => [current.ocid,previous.id,previous.time,
-      current.id,current.time,JSON.stringify(added),JSON.stringify(removed),hours,filters,sourceInfo.sha256])
+      current.id,current.time,JSON.stringify(added),JSON.stringify(removed),hours,filters,sourceInfo.sha256,id("change-kind").value || "all"])
   ], "shortlisted-notice-changes.csv")
 })
 function drawShortlistNotices() {
