@@ -35,6 +35,9 @@ button:disabled{cursor:default;opacity:.5}
 .history-controls input{max-width:100%}
 table{width:100%;border-collapse:collapse;font-size:.87rem;margin-top:13px;overflow-wrap:anywhere}
 th,td{text-align:left;padding:8px 5px;border-bottom:1px solid #e4edef}
+#pair-cards:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin:12px 0}
+#pair-cards article{background:#eff7f6;border-left:3px solid #187d76;padding:12px;overflow-wrap:anywhere}
+#pair-cards p{margin:6px 0}
 #tag-matrix th{min-width:7rem}
 #tag-matrix th:first-child{position:sticky;left:0;background:white;width:9rem;min-width:9rem}
 #tag-matrix td{font-variant-numeric:tabular-nums}
@@ -151,8 +154,9 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <option value="added">Tags added</option><option value="removed">Tags removed</option>
 <option value="same">Same tags</option></select></label>
 <p class="small" role="status" id="change-count"></p>
+<div id="pair-cards" hidden tabindex="-1" role="region" aria-label="Selected notice pair"></div>
 <button type="button" id="save-updates">Export matching changes CSV</button>
-<div class="table-scroll"><table><thead><tr><th>Process</th><th>Earlier ID</th><th>Next ID</th><th>Added tags</th><th>Removed tags</th><th>Hours</th></tr></thead>
+<div class="table-scroll"><table><thead><tr><th>Compare</th><th>Process</th><th>Earlier ID</th><th>Next ID</th><th>Added tags</th><th>Removed tags</th><th>Hours</th></tr></thead>
 <tbody id="update-pairs"></tbody></table></div>
 </details>
 <details id="shortlist-detail">
@@ -414,7 +418,36 @@ function filterUpdates(pairs) {
   })
 }
 id("change-kind").addEventListener("change", () => drawShortlistUpdates(shortlistedNotices()))
+function compareNotices(previous, current, source) {
+  const cards = id("pair-cards")
+  cards.replaceChildren()
+  for (const [title, notice] of [["Previous match",previous],["Next match",current]]) {
+    const card = document.createElement("article")
+    const heading = document.createElement("strong")
+    heading.textContent = title + " · " + notice.id
+    card.append(heading)
+    for (const value of [notice.ocid, notice.time, "Tags: " + notice.tag.join(", ")]) {
+      const p = document.createElement("p")
+      p.textContent = value
+      card.append(p)
+    }
+    cards.append(card)
+  }
+  const close = document.createElement("button")
+  close.type = "button"
+  close.textContent = "Back to pair"
+  close.addEventListener("click", () => {
+    cards.hidden = true
+    cards.replaceChildren()
+    source.focus()
+  })
+  cards.append(close)
+  cards.hidden = false
+  cards.focus()
+}
 function drawShortlistUpdates(rows) {
+  id("pair-cards").hidden = true
+  id("pair-cards").replaceChildren()
   const all = shortlistUpdates(rows)
   const pairs = filterUpdates(all)
   id("shortlist-updates").hidden = !all.length
@@ -422,6 +455,13 @@ function drawShortlistUpdates(rows) {
   id("change-count").textContent = pairs.length + " of " + all.length + " pairs displayed. CSV includes displayed pairs only."
   id("update-pairs").replaceChildren(...pairs.map(({previous,current,added,removed,hours}) => {
     const tr = document.createElement("tr")
+    const action = document.createElement("td"), compare = document.createElement("button")
+    compare.type = "button"
+    compare.textContent = "Compare"
+    compare.setAttribute("aria-label", "Compare " + previous.id + " with " + current.id + " for " + current.ocid)
+    compare.addEventListener("click", () => compareNotices(previous, current, compare))
+    action.append(compare)
+    tr.append(action)
     for (const item of [current.ocid, previous.id, current.id, added.join(", ") || "—",
                         removed.join(", ") || "—", hours.toFixed(2)]) {
       const cell = document.createElement("td")

@@ -124,3 +124,5 @@ Expand **Shortlist activity by UTC day** to see whether a burst of notices came 
 **Changes between matching shortlisted notices** compares successive matches within each process in UTC order, regardless of display sorting. Export the added and removed tags with the time gap, active filters and source fingerprint. A filtered pair may span hidden releases. Latest-only mode has no pairs.
 
 Use **Show matching pairs** to isolate added, removed, changed or unchanged tags. A replacement appears in both the added and removed views. Filtering happens after pairing, so it cannot create new neighbours. The local control affects the changes table and its CSV only.
+
+Choose **Compare** beside a notice pair to see both UTC timestamps and complete tag lists, including unchanged tags. The cards stack on narrow screens. **Back to pair** returns keyboard focus to the same comparison. Changes to the filters or shortlist clear the cards.

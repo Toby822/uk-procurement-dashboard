@@ -922,3 +922,21 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(sum(counts), total)
             self.assertEqual(page.url, before)
             browser.close()
+
+    def test_pair_compare_mobile(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_EXECUTABLE"))
+            page = browser.new_page(viewport={"width": 390, "height": 844})
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.locator("#shortlist-page").click()
+            page.locator("#updates-heading").click()
+            button = page.locator("#update-pairs button").first
+            button.press("Enter")
+            self.assertEqual(page.locator("#pair-cards article").count(), 2)
+            self.assertEqual(page.evaluate("document.documentElement.scrollWidth"), 390)
+            page.locator("#pair-cards button").click()
+            self.assertTrue(button.evaluate("e => document.activeElement === e"))
+            button.click()
+            page.locator("#scope").select_option("cutoff")
+            self.assertEqual(page.locator("#pair-cards article").count(), 0)
+            browser.close()

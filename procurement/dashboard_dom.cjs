@@ -421,3 +421,23 @@ console.log("Shortlist undo restores order and respects current filters after cl
   filter.handlers.change()
   get("shortlist-clear").click()
 }
+
+{
+  get("shortlist-page").click()
+  const firstPair = run("shortlistUpdates(shortlistedNotices())[0]")
+  const button = get("update-pairs").children[0].children[0].children[0]
+  button.click()
+  const cards = get("pair-cards")
+  assert(cards.focused)
+  assert.equal(cards.children[0].children[2].textContent,firstPair.previous.time)
+  assert.equal(cards.children[1].children[3].textContent,"Tags: "+firstPair.current.tag.join(", "))
+  cards.children[2].click()
+  assert(button.focused)
+  button.click()
+  get("scope").value="cutoff"
+  run("update()")
+  assert(cards.hidden)
+  assert.equal(cards.children.length,0)
+  get("reset").click()
+  get("shortlist-clear").click()
+}
