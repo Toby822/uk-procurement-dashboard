@@ -940,3 +940,22 @@ class DashboardTest(unittest.TestCase):
             page.locator("#scope").select_option("cutoff")
             self.assertEqual(page.locator("#pair-cards article").count(), 0)
             browser.close()
+
+    def test_tag_matrix_csv(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_EXECUTABLE"))
+            page = browser.new_page(viewport={"width": 390, "height": 844})
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.locator("#shortlist-page").click()
+            page.locator("#compare-tags").click()
+            with page.expect_download() as download:
+                page.locator("#save-tag-matrix").click()
+            with download.value.path().open(encoding="utf-8-sig", newline="") as stream:
+                rows = list(csv.DictReader(stream))
+            self.assertEqual(len(rows), 20)
+            for index, row in enumerate(rows):
+                cells = page.locator("#tag-counts tr").nth(index).locator("span").all_text_contents()
+                self.assertEqual([v for k, v in row.items() if k.startswith("Tag: ")], cells)
+                self.assertEqual(row["Matching notices"], page.locator("#shortlist tr").nth(index).locator("td").nth(1).inner_text())
+                self.assertEqual(len(row["Sample SHA-256"]), 64)
+            browser.close()

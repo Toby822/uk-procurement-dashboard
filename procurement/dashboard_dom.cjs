@@ -441,3 +441,23 @@ console.log("Shortlist undo restores order and respects current filters after cl
   get("reset").click()
   get("shortlist-clear").click()
 }
+
+{
+  get("shortlist-page").click()
+  const [processId] = priorIds()
+  get("process").value = processId
+  get("process-match").value = "exact"
+  run("update()")
+  get("save-tag-matrix").click()
+  const csv = downloaded.parts.join("").split("\r\n")
+  assert.equal(csv.length,22)
+  assert(csv[0].includes("Tag: "))
+  assert(csv[1].startsWith('"'+processId+'","'+selectedRows().length+'"'))
+  assert(csv[2].startsWith('"'+priorIds()[1]+'","0","0"'))
+  assert(csv[2].includes(run("sourceInfo.sha256")))
+  get("scope").value="cutoff"
+  run("update()")
+  assert(get("save-tag-matrix").disabled)
+  get("reset").click()
+  get("shortlist-clear").click()
+}

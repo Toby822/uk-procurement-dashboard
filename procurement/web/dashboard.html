@@ -136,6 +136,7 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <p id="shortlist-message" class="small" role="status"></p><p id="shortlist-status" class="small" role="status"></p><p class="small">Shortlist up to 20 processes from an inspected notice or the process overview. Counts and first/last dates describe current matching releases only; zero means none currently match. Filters do not remove shortlisted IDs. Save the list before reloading. Import adds IDs from the same sample without changing filters. Clear filters keeps the list.</p><div class="table-scroll"><table><thead><tr><th>Process ID</th><th>Matching releases</th><th>First matching publication UTC</th><th>Last matching publication UTC</th><th>Action</th></tr></thead><tbody id="shortlist"></tbody></table></div>
 <details id="shortlist-comparison" hidden>
 <summary id="compare-tags">Compare tags by process</summary>
+<button id="save-tag-matrix" type="button">Export tag counts CSV</button>
 <p class="small">Each cell counts matching notices with that tag. A notice can appear in several columns. Bars share a scale across the table.</p>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Shortlisted tag counts">
 <table id="tag-matrix" aria-labelledby="compare-tags"><thead id="tag-columns"></thead><tbody id="tag-counts"></tbody></table>
@@ -335,7 +336,7 @@ id("back-to-shortlist").addEventListener("click", () => {
   id("shortlist-detail").open = true;
   id("shortlist-release-count").focus();
 });
-function drawTagMatrix(rows) {
+function shortlistTagCounts(rows) {
   const counts = new Map([...shortlistedProcesses].map(ocid => [ocid, new Map()]));
   const tags = [...new Set(rows.flatMap(row => row.tag))].sort();
   let maximum = 0;
@@ -347,7 +348,23 @@ function drawTagMatrix(rows) {
       maximum = Math.max(maximum, total);
     }
   }
-  id("shortlist-comparison").hidden = !tags.length;
+  return {tags, counts, maximum}
+}
+id("save-tag-matrix").addEventListener("click", () => {
+  const rows = shortlistedNotices()
+  const matrix = shortlistTagCounts(rows)
+  if (!matrix.tags.length) return
+  const totals = counts(rows, row => [row.ocid])
+  const filters = JSON.stringify(Object.fromEntries(filterNames.map(name => [name,id(name).value])))
+  downloadRows([["Process ID", "Matching notices", ...matrix.tags.map(tag => "Tag: " + tag),
+    "Filter settings JSON", "Sample SHA-256"],
+    ...[...matrix.counts].map(([ocid, byTag]) => [ocid, totals.get(ocid) || 0,
+      ...matrix.tags.map(tag => byTag.get(tag) || 0), filters, sourceInfo.sha256])
+  ], "shortlist-tag-counts.csv")
+})
+function drawTagMatrix(rows) {
+  const {tags, counts, maximum} = shortlistTagCounts(rows)
+  id("shortlist-comparison").hidden = id("save-tag-matrix").disabled = !tags.length;
   const header = document.createElement("tr");
   for (const label of ["Process ID", ...tags.map(tagLabel)]) {
     const th = document.createElement("th");

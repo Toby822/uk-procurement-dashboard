@@ -126,3 +126,5 @@ Expand **Shortlist activity by UTC day** to see whether a burst of notices came 
 Use **Show matching pairs** to isolate added, removed, changed or unchanged tags. A replacement appears in both the added and removed views. Filtering happens after pairing, so it cannot create new neighbours. The local control affects the changes table and its CSV only.
 
 Choose **Compare** beside a notice pair to see both UTC timestamps and complete tag lists, including unchanged tags. The cards stack on narrow screens. **Back to pair** returns keyboard focus to the same comparison. Changes to the filters or shortlist clear the cards.
+
+In **Compare tags by process**, choose **Export tag counts CSV** for one row per shortlisted ID. Tag columns use the original tag codes. Use **Matching notices** for the total because notices can have several tags. Zero-match IDs stay in the export when another process matches. The file includes the current filters and sample fingerprint.
