@@ -128,3 +128,7 @@ Use **Show matching pairs** to isolate added, removed, changed or unchanged tags
 Choose **Compare** beside a notice pair to see both UTC timestamps and complete tag lists, including unchanged tags. The cards stack on narrow screens. **Back to pair** returns keyboard focus to the same comparison. Changes to the filters or shortlist clear the cards.
 
 In **Compare tags by process**, choose **Export tag counts CSV** for one row per shortlisted ID. Tag columns use the original tag codes. Use **Matching notices** for the total because notices can have several tags. Zero-match IDs stay in the export when another process matches. The file includes the current filters and sample fingerprint.
+
+### Follow one process across the filtered notice list
+
+Select **Multiple matching notices**, then open a Notice ID. Use **Earlier in this process** or **Later in this process** to skip unrelated releases across pages. These controls follow UTC publication time even in the newest-first view, with Notice ID resolving ties. Only current matches are reachable. The process position is relative to those matches, so it can differ from the full cached history.

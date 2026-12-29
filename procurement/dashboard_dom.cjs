@@ -461,3 +461,23 @@ console.log("Shortlist undo restores order and respects current filters after cl
   get("reset").click()
   get("shortlist-clear").click()
 }
+
+{
+  get("reset").click()
+  get("activity").value = "repeat"
+  get("sort").value = "latest"
+  run("update(); inspectNotice(visibleNotices[0])")
+  const matches = run("visibleNotices.filter(r=>r.ocid===visibleNotices[0].ocid)")
+  assert(get("inspection-later").disabled)
+  get("inspection-earlier").click()
+  assert.equal(JSON.parse(get("notice-json").textContent).id, matches[1].id)
+  get("inspection-later").click()
+  assert.equal(JSON.parse(get("notice-json").textContent).id, matches[0].id)
+  get("activity").value = ""
+  get("scope").value = "cutoff"
+  get("asof").value = matches[1].time.slice(0,19)
+  run("update()")
+  assert.equal(get("notice-json").textContent, "")
+  assert(get("inspection-earlier").disabled && get("inspection-later").disabled)
+  get("reset").click()
+}
