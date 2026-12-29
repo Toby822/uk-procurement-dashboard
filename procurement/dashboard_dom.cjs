@@ -495,3 +495,21 @@ console.log("Shortlist undo restores order and respects current filters after cl
   get("inspection-clear").click()
   assert.equal(panel.children.length,0)
 }
+
+{
+  get("reset").click()
+  get("notices").children[24].children[2].children[0].click()
+  assert(get("notice-inspector").focused)
+  get("inspection-next").click()
+  get("locate-notice").click()
+  assert.equal(run("currentPage"),1)
+  assert(get("notices").children[0].children[2].children[0].focused)
+  get("page-size").value = "100"
+  run("update()")
+  get("locate-notice").click()
+  assert.equal(run("currentPage"),0)
+  assert(get("notices").children[25].children[2].children[0].focused)
+  get("inspection-clear").click()
+  assert(get("locate-notice").disabled)
+  get("reset").click()
+}

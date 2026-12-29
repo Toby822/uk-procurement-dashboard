@@ -1003,3 +1003,23 @@ class DashboardTest(unittest.TestCase):
             page.click("#inspection-clear")
             self.assertEqual(page.inner_text("#inspection-change"), "")
             browser.close()
+
+    def test_locate_inspected_notice(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_EXECUTABLE"))
+            page = browser.new_page(viewport={"width": 390, "height": 844})
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.locator("#notices .notice-link").last.click()
+            self.assertEqual(page.locator("#notice-inspector:focus").count(), 1)
+            page.click("#inspection-next")
+            record = json.loads(page.inner_text("#notice-json"))
+            page.click("#locate-notice")
+            self.assertIn("26–50", page.inner_text("#page-status"))
+            self.assertEqual(page.inner_text("#notices .notice-link:focus"), record["id"])
+            page.select_option("#page-size", "100")
+            page.click("#locate-notice")
+            self.assertEqual(page.inner_text("#notices .notice-link:focus"), record["id"])
+            self.assertEqual(page.locator("#notices .notice-link").nth(25).inner_text(), record["id"])
+            page.click("#inspection-clear")
+            self.assertTrue(page.is_disabled("#locate-notice"))
+            browser.close()
