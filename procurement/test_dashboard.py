@@ -980,3 +980,26 @@ class DashboardTest(unittest.TestCase):
             page.select_option("#release-view", "latest")
             self.assertTrue(page.is_disabled("#inspection-earlier"))
             browser.close()
+
+    def test_inspector_previous_change(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_EXECUTABLE"))
+            page = browser.new_page(viewport={"width": 390, "height": 844})
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.select_option("#activity", "repeat")
+            page.locator("#notices .notice-link").first.click()
+            first = json.loads(page.inner_text("#notice-json"))
+            self.assertIn("No earlier matching", page.inner_text("#inspection-change"))
+            page.click("#inspection-later")
+            second = json.loads(page.inner_text("#notice-json"))
+            change = page.inner_text("#inspection-change")
+            self.assertIn(first["id"], change)
+            self.assertIn("hours", change)
+            if set(second["tag"]) == set(first["tag"]):
+                self.assertIn("Tags unchanged", change)
+            else:
+                for tag in set(first["tag"]) ^ set(second["tag"]):
+                    self.assertIn(tag, change)
+            page.click("#inspection-clear")
+            self.assertEqual(page.inner_text("#inspection-change"), "")
+            browser.close()

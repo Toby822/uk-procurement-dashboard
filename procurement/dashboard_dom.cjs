@@ -481,3 +481,17 @@ console.log("Shortlist undo restores order and respects current filters after cl
   assert(get("inspection-earlier").disabled && get("inspection-later").disabled)
   get("reset").click()
 }
+
+{
+  const panel = get("inspection-change")
+  run(`showPreviousChange([
+    {id:"A", tag:["x","z"], time:"2024-01-01T23:45:00Z"},
+    {id:"B", tag:["y","z"], time:"2024-01-02T00:15:00Z"}
+  ], 1)`)
+  assert.equal(panel.children[0].textContent,"Since previous match A · 0.50 hours")
+  assert.equal(panel.children[1].textContent,"Added tags: y · Removed tags: x")
+  run("inspectNotice(visibleNotices[0])")
+  assert.match(panel.children[0].textContent,/No earlier matching/)
+  get("inspection-clear").click()
+  assert.equal(panel.children.length,0)
+}

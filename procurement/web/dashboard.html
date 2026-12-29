@@ -133,6 +133,7 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <button id="inspection-later" type="button">Later in this process</button>
 </div>
 <p id="inspection-position" class="small" aria-live="polite"></p>
+<div id="inspection-change" aria-live="polite" style="overflow-wrap:anywhere"></div>
 <pre id="notice-json" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:.875rem"></pre><p class="small">Select a Notice ID in the matching table or shortlisted notices. This shows the original four indexed metadata fields, not full tender documents. Inspection follows the current matching order and clears when its release no longer matches. It changes no filters.</p></section>
 <section class="panel" style="margin-top:16px"><h2>Process shortlist</h2><div class="history-controls"><button id="shortlist-clear" type="button">Clear shortlist</button><button id="undo-shortlist" type="button" disabled>Undo last shortlist change</button><button id="export-shortlist" type="button">Export shortlist CSV</button>
 <button id="save-shortlist" type="button">Save shortlist JSON</button></div>
@@ -300,10 +301,29 @@ for (const [control, step] of [["inspection-earlier",-1], ["inspection-later",1]
     if (position >= 0 && rows[position + step]) inspectNotice(rows[position + step])
   })
 }
+function showPreviousChange(rows, position) {
+  const panel = id("inspection-change")
+  panel.replaceChildren()
+  if (position < 0) return
+  const title = document.createElement("strong")
+  panel.append(title)
+  if (!position) {
+    title.textContent = "No earlier matching notice in this process."
+    return
+  }
+  const [pair] = historyDiagnostics([rows[position - 1], rows[position]])
+  title.textContent = "Since previous match " + pair.previous.id + " · " + pair.hours.toFixed(2) + " hours"
+  const changes = document.createElement("p")
+  changes.textContent = pair.added.length || pair.removed.length ?
+    "Added tags: " + (pair.added.join(", ") || "none") + " · Removed tags: " + (pair.removed.join(", ") || "none") :
+    "Tags unchanged"
+  panel.append(changes)
+}
 function drawNoticeInspection(){
   const index=inspectedNotice?visibleNotices.findIndex(row=>row.ocid===inspectedNotice.ocid&&row.id===inspectedNotice.id):-1,row=visibleNotices[index];
   if(!row)inspectedNotice=null;
   const {rows, position} = inspectedSequence()
+  showPreviousChange(rows, position)
   id("inspection-earlier").disabled = position <= 0
   id("inspection-later").disabled = position < 0 || position === rows.length - 1
   id("inspection-position").textContent = row ?

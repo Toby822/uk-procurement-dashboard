@@ -132,3 +132,5 @@ In **Compare tags by process**, choose **Export tag counts CSV** for one row per
 ### Follow one process across the filtered notice list
 
 Select **Multiple matching notices**, then open a Notice ID. Use **Earlier in this process** or **Later in this process** to skip unrelated releases across pages. These controls follow UTC publication time even in the newest-first view, with Notice ID resolving ties. Only current matches are reachable. The process position is relative to those matches, so it can differ from the full cached history.
+
+The inspector compares the selected notice with its preceding match, showing elapsed hours and the tags added or removed. Filters can skip intervening releases. “No earlier matching notice” does not establish that this was the first publication.
