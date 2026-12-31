@@ -180,6 +180,13 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <option value="recent">Most recent matching publication</option>
 <option value="span">Longest time between first and last match</option></select>
 </label></div><button id="export-processes" type="button">Export process summary CSV</button><button id="shortlist-page" type="button">Shortlist this page</button>
+<details id="matching-gaps">
+<summary>Longest gaps between matching notices</summary>
+<p class="small" id="gap-status" role="status"></p>
+<p class="small">Each pair belongs to one process. Filters may hide intervening publications. These gaps do not measure procurement delays. Select the later notice to inspect its changes.</p>
+<div class="table-scroll"><table aria-label="Longest matching publication gaps">
+<thead><tr><th>Process ID</th><th>Previous UTC</th><th>Next UTC</th><th>Hours</th><th>Inspect later notice</th></tr></thead>
+<tbody id="gap-list"></tbody></table></div></details>
 <p class="small" id="page-capacity" role="status"></p>
 <nav class="pagination" aria-label="Process summary pages"><button id="process-first" type="button">First process page</button><button id="process-previous" type="button">Previous process page</button><button id="process-next" type="button">Next process page</button><button id="process-last" type="button">Last process page</button></nav><p id="process-summary-status" class="small"></p><p class="small">Counts and first/last publications cover only the matching cached releases. Select a process to inspect it. Summary export includes every matching process.</p><div class="table-scroll"><table><thead><tr><th>Process ID</th><th>Matching releases</th><th>First matching publication UTC</th><th>Last matching publication UTC</th><th>Shortlist</th></tr></thead><tbody id="process-summary"></tbody></table></div></section>
 <section class="panel" style="margin-top:16px">
@@ -499,6 +506,34 @@ function shortlistUpdates(rows) {
   const chronological = (a,b) => a.time.localeCompare(b.time) || a.id.localeCompare(b.id)
   return [...groups.values()].flatMap(group => historyDiagnostics(group.sort(chronological)))
     .sort((a,b) => chronological(a.current,b.current) || a.current.ocid.localeCompare(b.current.ocid))
+}
+function drawMatchingGaps(rows) {
+  const pairs = shortlistUpdates(rows).sort((a,b) => b.hours - a.hours)
+  const top = pairs.slice(0, 10)
+  id("gap-status").textContent = pairs.length ?
+    "Showing " + top.length + " of " + pairs.length + " consecutive matching pairs, longest first." :
+    "No process has two matching notices."
+  id("gap-list").replaceChildren(...top.map(({previous,current,hours}) => {
+    const tr = document.createElement("tr")
+    for (const value of [current.ocid, previous.time, current.time, hours.toFixed(2)]) {
+      const td = document.createElement("td")
+      td.textContent = value
+      tr.append(td)
+    }
+    const action = document.createElement("td")
+    const inspect = document.createElement("button")
+    inspect.type = "button"
+    inspect.className = "process-link"
+    inspect.textContent = current.id
+    inspect.setAttribute("aria-label", "Inspect later notice " + current.id + " for " + current.ocid)
+    inspect.addEventListener("click", () => {
+      inspectNotice(current)
+      id("notice-inspector").focus()
+    })
+    action.append(inspect)
+    tr.append(action)
+    return tr
+  }))
 }
 function filterUpdates(pairs) {
   const kind = id("change-kind").value
@@ -950,6 +985,7 @@ function update() {
   });
   currentPage = 0;
   drawProcesses(filtered);drawCombinations(filtered);
+  drawMatchingGaps(visibleNotices)
   renderNotices();drawNoticeInspection();drawShortlist();
   id("export").disabled = filtered.length === 0;
   id("export-aggregates").disabled = filtered.length === 0;

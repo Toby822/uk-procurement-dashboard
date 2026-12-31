@@ -142,3 +142,5 @@ Choose **Open process history at this publication** in the inspector to set the 
 ### Prioritise matching processes
 
 In **Matching process overview**, order by the latest matching publication to find recent activity or by the time between first and last match to investigate longer spans. The order applies to the process CSV and page shortlist, leaving notice order unchanged. This is a local display setting. Reset restores count order. A matching span only covers the filtered sample.
+
+Expand **Longest gaps between matching notices** for up to ten intervals across all matching processes, independent of shortlist membership. Open the later ID to check the preceding release and tag changes. A filtered gap may include excluded publications, so it cannot establish inactivity or delay.

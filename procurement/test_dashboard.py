@@ -1064,3 +1064,21 @@ class DashboardTest(unittest.TestCase):
             page.click("#reset")
             self.assertEqual(page.input_value("#process-order"), "")
             browser.close()
+
+    def test_longest_matching_gaps(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_EXECUTABLE"))
+            page = browser.new_page(viewport={"width": 390, "height": 844})
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.click("#matching-gaps summary")
+            self.assertEqual(page.locator("#gap-list tr").count(), 10)
+            first = page.locator("#gap-list tr").first
+            hours = first.locator("td").nth(3).inner_text()
+            notice = first.locator("button").inner_text()
+            first.locator("button").click()
+            self.assertEqual(json.loads(page.inner_text("#notice-json"))["id"], notice)
+            self.assertIn(hours, page.inner_text("#inspection-change"))
+            page.select_option("#release-view", "latest")
+            self.assertEqual(page.locator("#gap-list tr").count(), 0)
+            self.assertIn("No process", page.inner_text("#gap-status"))
+            browser.close()

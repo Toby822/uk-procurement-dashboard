@@ -555,3 +555,26 @@ console.log("Shortlist undo restores order and respects current filters after cl
   get("reset").click()
   assert.equal(get("process-order").value,"")
 }
+
+{
+  get("reset").click()
+  const top = get("gap-list").children
+  assert.equal(top.length,10)
+  assert.match(get("gap-status").textContent,/10 of 89 /)
+  const hours = top.map(tr => Number(tr.children[3].textContent))
+  assert(hours.every((v,i)=>!i || hours[i-1]>=v))
+  const cells = top[0].children
+  cells[4].children[0].click()
+  const selected = JSON.parse(get("notice-json").textContent)
+  assert.equal(selected.ocid,cells[0].textContent)
+  assert.equal(selected.id,cells[4].children[0].textContent)
+  assert(get("inspection-change").children[0].textContent.includes(hours[0].toFixed(2)))
+  get("asof").value = cells[1].textContent.slice(0,-1)
+  get("scope").value = "cutoff"
+  run("update()")
+  assert(get("gap-list").children.every(row=>row.children[2].textContent <= cells[1].textContent))
+  get("release-view").value = "latest"
+  run("update()")
+  assert.equal(get("gap-list").children.length,0)
+  get("reset").click()
+}
