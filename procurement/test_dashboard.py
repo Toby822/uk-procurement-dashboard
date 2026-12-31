@@ -1043,3 +1043,24 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(page.input_value("#activity"), "repeat")
             self.assertEqual(page.input_value("#scope"), "")
             browser.close()
+
+    def test_process_order_and_export(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_EXECUTABLE"))
+            page = browser.new_page(viewport={"width": 390, "height": 844})
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.click("#process-next")
+            page.select_option("#process-order", "recent")
+            self.assertIn("Showing 1–20", page.inner_text("#process-summary-status"))
+            top = page.locator("#process-summary .process-link").first.inner_text()
+            with page.expect_download() as download:
+                page.click("#export-processes")
+            with download.value.path().open(encoding="utf-8-sig", newline="") as stream:
+                rows = list(csv.reader(stream))[1:]
+            self.assertEqual(rows[0][0], top)
+            dates = [r[3] for r in rows]
+            self.assertEqual(dates, sorted(dates, reverse=True))
+            page.select_option("#process-order", "span")
+            page.click("#reset")
+            self.assertEqual(page.input_value("#process-order"), "")
+            browser.close()

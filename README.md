@@ -138,3 +138,7 @@ The inspector compares the selected notice with its preceding match, showing ela
 Selecting a Notice ID moves keyboard focus to the inspector. **Show in matching table** opens the page containing the inspected release and focuses its Notice ID, even after moving across pages or changing the page size. It preserves the current filters and sorting.
 
 Choose **Open process history at this publication** in the inspector to set the exact process and inclusive UTC cutoff together. History includes all cached releases for that process up to that instant. The matching table keeps its other filters, so a multiple-notice filter may leave it empty at the first publication. Use **Undo last filter change** to restore the previous view.
+
+### Prioritise matching processes
+
+In **Matching process overview**, order by the latest matching publication to find recent activity or by the time between first and last match to investigate longer spans. The order applies to the process CSV and page shortlist, leaving notice order unchanged. This is a local display setting. Reset restores count order. A matching span only covers the filtered sample.

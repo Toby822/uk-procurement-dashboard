@@ -174,7 +174,12 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <div class="table-scroll"><table><thead><tr><th>Published UTC</th><th>Process ID</th><th>Notice ID</th><th>Tags</th></tr></thead>
 <tbody id="shortlist-notices"></tbody></table></div></details></section>
 <section class="panel" style="margin-top:16px"><h2>Matching release counts per process</h2><p class="small">Each process belongs to one bucket according to its matching cached release count. This describes the current filtered sample, not complete process histories.</p><button id="export-frequency" type="button">Export process frequency CSV</button><div class="table-scroll"><table><thead><tr><th>Matching releases per process</th><th>Processes</th><th>Matching releases</th><th>Share of matching processes</th></tr></thead><tbody id="frequency"></tbody></table></div></section>
-<section class="panel" style="margin-top:16px"><h2>Matching process overview</h2><button id="export-processes" type="button">Export process summary CSV</button><button id="shortlist-page" type="button">Shortlist this page</button>
+<section class="panel" style="margin-top:16px"><h2>Matching process overview</h2>
+<div class="history-controls"><label>Order processes by
+<select id="process-order"><option value="">Most matching releases</option>
+<option value="recent">Most recent matching publication</option>
+<option value="span">Longest time between first and last match</option></select>
+</label></div><button id="export-processes" type="button">Export process summary CSV</button><button id="shortlist-page" type="button">Shortlist this page</button>
 <p class="small" id="page-capacity" role="status"></p>
 <nav class="pagination" aria-label="Process summary pages"><button id="process-first" type="button">First process page</button><button id="process-previous" type="button">Previous process page</button><button id="process-next" type="button">Next process page</button><button id="process-last" type="button">Last process page</button></nav><p id="process-summary-status" class="small"></p><p class="small">Counts and first/last publications cover only the matching cached releases. Select a process to inspect it. Summary export includes every matching process.</p><div class="table-scroll"><table><thead><tr><th>Process ID</th><th>Matching releases</th><th>First matching publication UTC</th><th>Last matching publication UTC</th><th>Shortlist</th></tr></thead><tbody id="process-summary"></tbody></table></div></section>
 <section class="panel" style="margin-top:16px">
@@ -751,16 +756,26 @@ function drawFrequency() {
 id("export-frequency").addEventListener("click",()=>downloadRows([["Matching releases per process","Processes","Matching releases","Share of matching processes","Sample SHA-256","Filter settings JSON"],...processFrequency(visibleProcesses).map(row=>[row.releases,row.processes,row.total,row.share,sourceInfo.sha256,JSON.stringify(Object.fromEntries(filterNames.map(name=>[name,id(name).value])))])],"procurement-process-frequency.csv"));
 let processPage=0;
 function drawProcesses(rows) {
-  visibleProcesses=processSummaries(rows);drawFrequency();
+  visibleProcesses=processSummaries(rows)
+  const span = r => Date.parse(r.last) - Date.parse(r.first)
+  const order = id("process-order").value
+  if (order === "recent") visibleProcesses.sort((a,b) => b.last.localeCompare(a.last) || a.ocid.localeCompare(b.ocid))
+  if (order === "span") visibleProcesses.sort((a,b) => span(b) - span(a) || a.ocid.localeCompare(b.ocid))
+  drawFrequency()
   id("export-processes").disabled=!visibleProcesses.length;
   processPage=0;drawProcessPage();
 }
+id("process-order").addEventListener("change", () => {
+  drawProcesses(visibleNotices)
+  renderNotices()
+})
 function drawProcessPage() {
+  const order = {recent:"latest matching publication", span:"longest matching span"}[id("process-order").value] || "matching release count"
   shortlistButtons.clear();
   const first=processPage*20,shown=visibleProcesses.slice(first,first+20);
   id("process-first").disabled=id("process-previous").disabled=processPage===0;
   id("process-last").disabled=id("process-next").disabled=first+20>=visibleProcesses.length;
-  id("process-summary-status").textContent=`${visibleProcesses.length} matching processes. Showing ${shown.length?first+1:0}–${first+shown.length}, ordered by matching release count.`;
+  id("process-summary-status").textContent=`${visibleProcesses.length} matching processes. Showing ${shown.length?first+1:0}–${first+shown.length}, ordered by ${order}.`;
   id("process-summary").replaceChildren(...shown.map(row=>{
     const tr=document.createElement("tr"),td=document.createElement("td"),button=document.createElement("button");
     button.type="button";button.className="process-link";button.textContent=row.ocid;
@@ -995,6 +1010,7 @@ for (const name of filterNames) {
   id(name).addEventListener("change",updateChangedFilters);
 }
 id("reset").addEventListener("click", () => {
+  id("process-order").value = ""
   for (const name of filterNames) id(name).value = "";
   update();
 });

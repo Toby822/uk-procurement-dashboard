@@ -533,3 +533,25 @@ console.log("Shortlist undo restores order and respects current filters after cl
   assert.equal(get("activity").value,"repeat")
   get("reset").click()
 }
+
+{
+  get("reset").click()
+  get("process-next").click()
+  const before = run("visibleNotices")
+  for (const order of ["span","recent"]) {
+    get("process-order").value = order
+    get("process-order").handlers.change()
+    assert.equal(run("processPage"),0)
+    const rows = run("visibleProcesses")
+    const metric = r => Date.parse(r.last) - (order==="span" ? Date.parse(r.first) : 0)
+    assert(rows.every((r,i)=>!i || metric(r)<=metric(rows[i-1])))
+    assert.equal(run("visibleNotices"), before)
+    get("export-processes").click()
+    assert(downloaded.parts.join("").split("\r\n")[1].startsWith('"'+rows[0].ocid+'"'))
+    get("shortlist-page").click()
+    assert.deepEqual(priorIds(), Array.from(rows.slice(0,20),r=>r.ocid))
+    get("shortlist-clear").click()
+  }
+  get("reset").click()
+  assert.equal(get("process-order").value,"")
+}
