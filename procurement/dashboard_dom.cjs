@@ -513,3 +513,23 @@ console.log("Shortlist undo restores order and respects current filters after cl
   assert(get("locate-notice").disabled)
   get("reset").click()
 }
+
+{
+  get("reset").click()
+  get("activity").value = "repeat"
+  run("update(); inspectNotice(visibleNotices[0])")
+  const selected = run("visibleNotices[0]")
+  get("inspect-cutoff").click()
+  assert(get("history-heading").focused)
+  assert.equal(get("scope").value,"cutoff")
+  assert.equal(get("process-match").value,"exact")
+  assert.equal(get("asof").value,selected.time.slice(0,-1))
+  assert(run("visibleHistory").every(r=>r.ocid===selected.ocid && r.time<=selected.time))
+  assert(run("visibleHistory").some(r=>r.id===selected.id))
+  assert.equal(run("visibleNotices.length"),0)
+  get("undo-filters").click()
+  assert.equal(get("scope").value,"")
+  assert.equal(get("process").value,"")
+  assert.equal(get("activity").value,"repeat")
+  get("reset").click()
+}

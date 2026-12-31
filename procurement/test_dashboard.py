@@ -1023,3 +1023,23 @@ class DashboardTest(unittest.TestCase):
             page.click("#inspection-clear")
             self.assertTrue(page.is_disabled("#locate-notice"))
             browser.close()
+
+    def test_inspector_opens_history_at_publication(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_EXECUTABLE"))
+            page = browser.new_page(viewport={"width": 390, "height": 844})
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.select_option("#activity", "repeat")
+            page.locator("#notices .notice-link").first.click()
+            release = json.loads(page.inner_text("#notice-json"))
+            page.click("#inspect-cutoff")
+            self.assertEqual(page.input_value("#process"), release["ocid"])
+            self.assertEqual(page.input_value("#scope"), "cutoff")
+            self.assertEqual(page.locator("#history-heading:focus").count(), 1)
+            self.assertEqual(page.locator("#history tr").count(), 1)
+            self.assertIn(release["id"], page.inner_text("#history"))
+            self.assertEqual(page.inner_text("#release-count"), "0")
+            page.click("#undo-filters")
+            self.assertEqual(page.input_value("#activity"), "repeat")
+            self.assertEqual(page.input_value("#scope"), "")
+            browser.close()

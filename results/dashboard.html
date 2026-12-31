@@ -129,6 +129,7 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <nav class="pagination" aria-label="Notice pages"><label>Notices per page<select id="page-size"><option value="">25</option><option value="50">50</option><option value="100">100</option></select></label><button id="first-page" type="button">First page</button><button id="previous" type="button">Previous</button><span id="page-status" role="status"></span><button id="next" type="button">Next</button><button id="last-page" type="button">Last page</button></nav>
 </section>
 <section id="notice-inspector" tabindex="-1" class="panel" style="margin-top:16px"><h2>Inspect a matching notice</h2><p id="inspection-status" class="small" role="status"></p><div class="history-controls"><button id="inspection-previous" type="button">Previous matching notice</button><button id="inspection-next" type="button">Next matching notice</button><button id="locate-notice" type="button">Show in matching table</button><button id="inspection-clear" type="button">Clear inspected notice</button><button id="shortlist-add" type="button">Shortlist inspected process</button><button id="back-to-shortlist" type="button" hidden>Back to shortlisted notices</button><button id="export-notice" type="button">Export inspected notice JSON</button></div><div class="history-controls">
+<button id="inspect-cutoff" type="button">Open process history at this publication</button>
 <button id="inspection-earlier" type="button">Earlier in this process</button>
 <button id="inspection-later" type="button">Later in this process</button>
 </div>
@@ -177,7 +178,7 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <p class="small" id="page-capacity" role="status"></p>
 <nav class="pagination" aria-label="Process summary pages"><button id="process-first" type="button">First process page</button><button id="process-previous" type="button">Previous process page</button><button id="process-next" type="button">Next process page</button><button id="process-last" type="button">Last process page</button></nav><p id="process-summary-status" class="small"></p><p class="small">Counts and first/last publications cover only the matching cached releases. Select a process to inspect it. Summary export includes every matching process.</p><div class="table-scroll"><table><thead><tr><th>Process ID</th><th>Matching releases</th><th>First matching publication UTC</th><th>Last matching publication UTC</th><th>Shortlist</th></tr></thead><tbody id="process-summary"></tbody></table></div></section>
 <section class="panel" style="margin-top:16px">
-<h2>Publication history</h2>
+<h2 id="history-heading" tabindex="-1">Publication history</h2>
 <div class="history-controls"><label>As of (UTC) <input id="asof" type="datetime-local" step="1"></label><button id="earlier-cutoff" type="button">Previous cached publication</button><button id="later-cutoff" type="button">Next cached publication</button><button id="sample" type="button">Load a sample process</button><button id="clear-cutoff" type="button">Show all cached history</button><button id="export-history" type="button">Export history CSV</button></div>
 <p class="small">Select a publication time below to include releases up to that instant. History covers only cached releases. Gaps use consecutive cached publications, rounded to two decimal hours, and do not imply continuous coverage.</p>
 <p id="history-status" class="small" aria-live="polite"></p>
@@ -336,6 +337,7 @@ function drawNoticeInspection(){
   id("inspection-position").textContent = row ?
     `Process match ${position + 1} of ${rows.length} in UTC order under current filters. Notice ID breaks time ties.` : ""
   id("inspection-previous").disabled=index<=0;id("inspection-next").disabled=!row||index>=visibleNotices.length-1;
+  id("inspect-cutoff").disabled = !row
   id("locate-notice").disabled = !row
   id("inspection-clear").disabled=id("export-notice").disabled=!row;
   id("shortlist-add").disabled=!row||shortlistedProcesses.has(row.ocid)||shortlistedProcesses.size>=20;
@@ -346,6 +348,17 @@ function drawNoticeInspection(){
 for(const [name,step] of [["inspection-previous",-1],["inspection-next",1]])id(name).addEventListener("click",()=>{
   if(!inspectedNotice)return;const index=visibleNotices.findIndex(row=>row.ocid===inspectedNotice.ocid&&row.id===inspectedNotice.id),row=visibleNotices[index+step];if(row)inspectNotice(row);
 });
+id("inspect-cutoff").addEventListener("click", () => {
+  const {rows, position} = inspectedSequence()
+  const selected = rows[position]
+  if (!selected) return
+  id("process").value = selected.ocid
+  id("process-match").value = "exact"
+  id("scope").value = "cutoff"
+  id("asof").value = selected.time.slice(0, -1)
+  update()
+  id("history-heading").focus()
+})
 id("locate-notice").addEventListener("click", () => {
   if (!inspectedNotice) return
   const index = visibleNotices.findIndex(r => r.ocid === inspectedNotice.ocid && r.id === inspectedNotice.id)

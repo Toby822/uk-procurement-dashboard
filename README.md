@@ -136,3 +136,5 @@ Select **Multiple matching notices**, then open a Notice ID. Use **Earlier in th
 The inspector compares the selected notice with its preceding match, showing elapsed hours and the tags added or removed. Filters can skip intervening releases. “No earlier matching notice” does not establish that this was the first publication.
 
 Selecting a Notice ID moves keyboard focus to the inspector. **Show in matching table** opens the page containing the inspected release and focuses its Notice ID, even after moving across pages or changing the page size. It preserves the current filters and sorting.
+
+Choose **Open process history at this publication** in the inspector to set the exact process and inclusive UTC cutoff together. History includes all cached releases for that process up to that instant. The matching table keeps its other filters, so a multiple-notice filter may leave it empty at the first publication. Use **Undo last filter change** to restore the previous view.
