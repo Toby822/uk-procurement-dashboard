@@ -33,6 +33,8 @@ input,select,button{font:inherit;font-size:.92rem;line-height:1.25;color:inherit
 button:disabled{cursor:default;opacity:.5}
 .history-controls{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
 .history-controls input{max-width:100%}
+.process-order{min-width:0;max-width:100%;grid-template-columns:minmax(0,1fr)}
+#process-order{width:100%;min-width:0;max-width:100%}
 table{width:100%;border-collapse:collapse;font-size:.87rem;margin-top:13px;overflow-wrap:anywhere}
 th,td{text-align:left;padding:8px 5px;border-bottom:1px solid #e4edef}
 #pair-cards:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin:12px 0}
@@ -175,10 +177,10 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <tbody id="shortlist-notices"></tbody></table></div></details></section>
 <section class="panel" style="margin-top:16px"><h2>Matching release counts per process</h2><p class="small">Each process belongs to one bucket according to its matching cached release count. This describes the current filtered sample, not complete process histories.</p><button id="export-frequency" type="button">Export process frequency CSV</button><div class="table-scroll"><table><thead><tr><th>Matching releases per process</th><th>Processes</th><th>Matching releases</th><th>Share of matching processes</th></tr></thead><tbody id="frequency"></tbody></table></div></section>
 <section class="panel" style="margin-top:16px"><h2>Matching process overview</h2>
-<div class="history-controls"><label>Order processes by
+<div class="history-controls"><label class="process-order">Order processes by
 <select id="process-order"><option value="">Most matching releases</option>
-<option value="recent">Most recent matching publication</option>
-<option value="span">Longest time between first and last match</option></select>
+<option value="recent">Latest publication</option>
+<option value="span">Longest matching span</option></select>
 </label></div><button id="export-processes" type="button">Export process summary CSV</button><button id="shortlist-page" type="button">Shortlist this page</button>
 <details id="matching-gaps">
 <summary>Longest gaps between matching notices</summary>

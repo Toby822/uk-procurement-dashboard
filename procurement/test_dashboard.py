@@ -1082,3 +1082,17 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(page.locator("#gap-list tr").count(), 0)
             self.assertIn("No process", page.inner_text("#gap-status"))
             browser.close()
+
+    def test_process_order_fits_narrow_panel(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_EXECUTABLE"))
+            page = browser.new_page(viewport={"width": 390, "height": 844})
+            page.goto(DASHBOARD.resolve().as_uri())
+            for width in [320, 390]:
+                page.set_viewport_size({"width": width, "height": 800})
+                for order in ["recent", "span", ""]:
+                    page.select_option("#process-order", order)
+                    self.assertTrue(page.locator("#process-order").evaluate(
+                        "el => el.getBoundingClientRect().right <= el.closest('section').getBoundingClientRect().right"))
+                    self.assertLessEqual(page.locator("#process-order").bounding_box()["width"], width)
+            browser.close()
