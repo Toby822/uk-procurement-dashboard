@@ -1134,3 +1134,19 @@ class DashboardTest(unittest.TestCase):
             page.click("#clear-duration")
             self.assertIn("10 of 89", page.inner_text("#gap-status"))
             browser.close()
+
+    def test_tag_transition_gap(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_EXECUTABLE"))
+            page = browser.new_page(viewport={"width": 390, "height": 844})
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.click("#matching-gaps summary")
+            page.select_option("#tag-pair", label="tender → tenderUpdate (17)")
+            self.assertIn("10 of 17", page.inner_text("#gap-status"))
+            self.assertEqual(sum(map(int, page.locator("#gap-chart span").all_text_contents())), 17)
+            page.locator("#gap-chart button").first.click()
+            self.assertTrue(page.locator("#gap-chart button").first.evaluate("el => el === document.activeElement"))
+            page.click("#reset")
+            self.assertEqual(page.input_value("#tag-pair"), "")
+            self.assertIn("10 of 89", page.inner_text("#gap-status"))
+            browser.close()

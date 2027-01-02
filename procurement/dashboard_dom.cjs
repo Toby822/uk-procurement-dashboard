@@ -606,3 +606,19 @@ console.log("Shortlist undo restores order and respects current filters after cl
   assert.match(get("gap-status").textContent,/10 of 89/)
   get('reset').click()
 }
+
+{
+  get('reset').click()
+  const key = JSON.stringify([["tender"],["tenderUpdate"]])
+  get("tag-pair").value = key
+  get("tag-pair").handlers.change()
+  assert.match(get("gap-status").textContent,/10 of 17 /)
+  assert.equal(run("matchingGaps(visibleNotices).every(p=>p.previous.tag[0]==='tender' && p.current.tag[0]==='tenderUpdate')"),true)
+  get("save-gaps").click()
+  assert.equal(downloaded.parts.join("").trim().split("\r\n").length,18)
+  get("release-view").value="latest"
+  run("update()")
+  assert.equal(get("tag-pair").value,"")
+  assert(get("tag-pair").disabled)
+  get('reset').click()
+}

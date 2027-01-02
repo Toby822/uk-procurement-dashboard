@@ -150,3 +150,5 @@ Expand **Longest gaps between matching notices** for up to ten intervals across 
 Open **Longest gaps between matching notices** and export the full ranking. The CSV includes both notice IDs, UTC times, unrounded hours, tag changes, filters and the sample hash. Filters can exclude intervening publications. The time between matches is not a procurement delay.
 
 Use the duration chart to isolate short updates or long gaps before exporting. Boundaries belong to the higher band, so a gap of exactly 72 hours falls into **72 h or more**. The chart retains all matching pairs for comparison.
+
+Set **Notice tags before and after** to tender → tenderUpdate to compare the time between these matching releases. The chart, ranking and CSV use the selected tag sets. A transition resets if a new search leaves no such pairs.

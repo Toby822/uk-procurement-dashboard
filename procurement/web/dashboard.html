@@ -34,7 +34,7 @@ button:disabled{cursor:default;opacity:.5}
 .history-controls{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
 .history-controls input{max-width:100%}
 .process-order{min-width:0;max-width:100%;grid-template-columns:minmax(0,1fr)}
-#process-order{width:100%;min-width:0;max-width:100%}
+#process-order,#tag-pair{width:100%;min-width:0;max-width:100%}
 table{width:100%;border-collapse:collapse;font-size:.87rem;margin-top:13px;overflow-wrap:anywhere}
 th,td{text-align:left;padding:8px 5px;border-bottom:1px solid #e4edef}
 #pair-cards:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin:12px 0}
@@ -187,6 +187,9 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 <details id="matching-gaps">
 <summary>Longest gaps between matching notices</summary>
 <p class="small">Select a duration to filter the list and CSV. Select it again to clear. Counts use exact hours before rounding.</p>
+<label class="process-order">Notice tags before and after
+<select id="tag-pair"><option value="">All transitions</option></select></label>
+<p class="small">Each pair counts once. The chart uses the selected transition. Changing this selection only affects the gap analysis.</p>
 <div id="gap-chart" class="chart"></div>
 <button type="button" id="clear-duration">All durations</button>
 <button id="save-gaps" type="button">Export all matching gaps (CSV)</button>
@@ -520,13 +523,37 @@ const bands = ["Under 1 h","1 to <6 h","6 to <24 h","24 to <72 h","72 h or more"
 function band(hours) {
   return bands[[1,6,24,72].filter(bound => hours >= bound).length]
 }
+function transition(pair) {
+  return JSON.stringify([pair.previous,pair.current].map(r=>[...new Set(r.tag)].sort()))
+}
+function transitionLabel(key) {
+  return JSON.parse(key).map(tags=>tags.join(" + ") || "(untagged)").join(" → ")
+}
+id("tag-pair").addEventListener("change",()=>drawMatchingGaps(visibleNotices))
 function matchingGaps(rows, draw = false) {
-  const pairs = shortlistUpdates(rows)
+  const all = shortlistUpdates(rows)
+  const select = id("tag-pair")
+  if (draw) {
+    const counts = new Map()
+    for (const pair of all) {
+      const key = transition(pair)
+      counts.set(key,(counts.get(key)||0)+1)
+    }
+    const previous = select.value
+    select.replaceChildren(new Option("All transitions ("+all.length+")",""))
+    for (const [key,n] of [...counts].sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0]))) {
+      select.add(new Option(transitionLabel(key)+" ("+n+")",key))
+    }
+    select.value = counts.has(previous) ? previous : ""
+    select.disabled = !all.length
+  }
+  const pairs = all.filter(pair=>!select.value || transition(pair)===select.value)
   if (draw) {
     const counts = bands.map(label=>[label,pairs.filter(p=>band(p.hours)===label).length])
     chart(id("gap-chart"),counts,label=>{
       duration = duration === label ? "" : label
       drawMatchingGaps(visibleNotices)
+      id("gap-chart").children[bands.indexOf(label)].children[0].focus()
     })
     Array.from(id("gap-chart").children).forEach((row,i)=>{
       const button = row.children[0]
@@ -545,6 +572,7 @@ id("save-gaps").addEventListener("click", () => {
   const pairs = matchingGaps(visibleNotices)
   if (!pairs.length) return
   const filters = Object.fromEntries(filterNames.map(name => [name,id(name).value]))
+  filters.gap_transition = id("tag-pair").value ? JSON.parse(id("tag-pair").value) : null
   filters.gap_duration = duration || "all"
   downloadRows([["Process ID","Previous notice","Previous UTC","Next notice","Next UTC","Hours",
     "Added tags JSON","Removed tags JSON","Filter settings JSON","Sample SHA-256"],
@@ -1093,6 +1121,7 @@ for (const name of filterNames) {
 }
 id("reset").addEventListener("click", () => {
   duration = ""
+  id("tag-pair").value = ""
   id("process-order").value = ""
   for (const name of filterNames) id(name).value = "";
   update();
