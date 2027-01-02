@@ -591,3 +591,18 @@ console.log("Shortlist undo restores order and respects current filters after cl
   assert(get("save-gaps").disabled)
   get('reset').click()
 }
+
+{
+  get('reset').click()
+  const bars = get("gap-chart").children
+  assert.deepEqual(Array.from(bars,r=>Number(r.children[2].textContent)),[46,15,15,7,6])
+  assert.equal(run("band(0.9999)"),"Under 1 h")
+  assert.equal(run("band(1)"),"1 to <6 h")
+  bars[4].children[0].click()
+  assert.equal(get("gap-list").children.length,6)
+  get("save-gaps").click()
+  assert.equal(downloaded.parts.join("").trim().split("\r\n").length,7)
+  get("clear-duration").click()
+  assert.match(get("gap-status").textContent,/10 of 89/)
+  get('reset').click()
+}

@@ -79,6 +79,8 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
   tr{break-inside:avoid}button,.process-link{min-height:0;height:auto;border:0;background:transparent;padding:0;font:inherit;color:black;max-width:100%}
   .bar,.bar div{print-color-adjust:exact}#source-info,#filter-summary{overflow-wrap:anywhere;font-size:9pt}
 }
+#gap-chart .selected-duration{background:#135953;color:white}
+#gap-chart .row{grid-template-columns:minmax(0,130px) minmax(20px,1fr) 38px}
 </style>
 </head>
 <body><main>
@@ -184,6 +186,9 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 </label></div><button id="export-processes" type="button">Export process summary CSV</button><button id="shortlist-page" type="button">Shortlist this page</button>
 <details id="matching-gaps">
 <summary>Longest gaps between matching notices</summary>
+<p class="small">Select a duration to filter the list and CSV. Select it again to clear. Counts use exact hours before rounding.</p>
+<div id="gap-chart" class="chart"></div>
+<button type="button" id="clear-duration">All durations</button>
 <button id="save-gaps" type="button">Export all matching gaps (CSV)</button>
 <p class="small" id="gap-status" role="status"></p>
 <p class="small">Each pair belongs to one process. Filters may hide intervening publications. These gaps do not measure procurement delays. Select the later notice to inspect its changes.</p>
@@ -510,13 +515,37 @@ function shortlistUpdates(rows) {
   return [...groups.values()].flatMap(group => historyDiagnostics(group.sort(chronological)))
     .sort((a,b) => chronological(a.current,b.current) || a.current.ocid.localeCompare(b.current.ocid))
 }
-function matchingGaps(rows) {
-  return shortlistUpdates(rows).sort((a,b) => b.hours - a.hours)
+let duration = ""
+const bands = ["Under 1 h","1 to <6 h","6 to <24 h","24 to <72 h","72 h or more"]
+function band(hours) {
+  return bands[[1,6,24,72].filter(bound => hours >= bound).length]
 }
+function matchingGaps(rows, draw = false) {
+  const pairs = shortlistUpdates(rows)
+  if (draw) {
+    const counts = bands.map(label=>[label,pairs.filter(p=>band(p.hours)===label).length])
+    chart(id("gap-chart"),counts,label=>{
+      duration = duration === label ? "" : label
+      drawMatchingGaps(visibleNotices)
+    })
+    Array.from(id("gap-chart").children).forEach((row,i)=>{
+      const button = row.children[0]
+      button.setAttribute("aria-pressed",String(duration===bands[i]))
+      button.className = duration===bands[i] ? "selected-duration" : ""
+    })
+    id("clear-duration").disabled = !duration
+  }
+  return pairs.filter(p=>!duration || band(p.hours)===duration).sort((a,b)=>b.hours-a.hours)
+}
+id("clear-duration").addEventListener("click",()=>{
+  duration = ""
+  drawMatchingGaps(visibleNotices)
+})
 id("save-gaps").addEventListener("click", () => {
   const pairs = matchingGaps(visibleNotices)
   if (!pairs.length) return
   const filters = Object.fromEntries(filterNames.map(name => [name,id(name).value]))
+  filters.gap_duration = duration || "all"
   downloadRows([["Process ID","Previous notice","Previous UTC","Next notice","Next UTC","Hours",
     "Added tags JSON","Removed tags JSON","Filter settings JSON","Sample SHA-256"],
     ...pairs.map(({previous,current,hours,added,removed})=>[current.ocid,previous.id,previous.time,
@@ -524,12 +553,12 @@ id("save-gaps").addEventListener("click", () => {
   ], "matching-publication-gaps.csv")
 })
 function drawMatchingGaps(rows) {
-  const pairs = matchingGaps(rows)
+  const pairs = matchingGaps(rows,true)
   id("save-gaps").disabled = !pairs.length
   const top = pairs.slice(0, 10)
-  id("gap-status").textContent = pairs.length ?
+  id("gap-status").textContent = (duration ? duration+" · " : "") + (pairs.length ?
     "Showing " + top.length + " of " + pairs.length + " consecutive matching pairs, longest first." :
-    "No process has two matching notices."
+    duration ? "No matching pairs in this duration." : "No process has two matching notices.")
   id("gap-list").replaceChildren(...top.map(({previous,current,hours}) => {
     const tr = document.createElement("tr")
     for (const value of [current.ocid, previous.time, current.time, hours.toFixed(2)]) {
@@ -1063,6 +1092,7 @@ for (const name of filterNames) {
   id(name).addEventListener("change",updateChangedFilters);
 }
 id("reset").addEventListener("click", () => {
+  duration = ""
   id("process-order").value = ""
   for (const name of filterNames) id(name).value = "";
   update();

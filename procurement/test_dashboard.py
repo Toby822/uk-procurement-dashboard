@@ -1114,3 +1114,23 @@ class DashboardTest(unittest.TestCase):
             page.select_option("#release-view", "latest")
             self.assertTrue(page.is_disabled("#save-gaps"))
             browser.close()
+
+    def test_duration_chart(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_EXECUTABLE"))
+            page = browser.new_page(viewport={"width": 390, "height": 844})
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.click("#matching-gaps summary")
+            longest = page.locator("#gap-chart button").last
+            longest.click()
+            self.assertEqual(page.locator("#gap-list tr").count(), 6)
+            self.assertEqual(longest.get_attribute("aria-pressed"), "true")
+            with page.expect_download() as download:
+                page.click("#save-gaps")
+            with download.value.path().open(encoding="utf-8-sig", newline="") as stream:
+                rows = list(csv.DictReader(stream))
+            self.assertEqual(len(rows), 6)
+            self.assertTrue(all(float(r["Hours"]) >= 72 for r in rows))
+            page.click("#clear-duration")
+            self.assertIn("10 of 89", page.inner_text("#gap-status"))
+            browser.close()
