@@ -184,6 +184,7 @@ td{vertical-align:top}.pagination{justify-content:flex-end}
 </label></div><button id="export-processes" type="button">Export process summary CSV</button><button id="shortlist-page" type="button">Shortlist this page</button>
 <details id="matching-gaps">
 <summary>Longest gaps between matching notices</summary>
+<button id="save-gaps" type="button">Export all matching gaps (CSV)</button>
 <p class="small" id="gap-status" role="status"></p>
 <p class="small">Each pair belongs to one process. Filters may hide intervening publications. These gaps do not measure procurement delays. Select the later notice to inspect its changes.</p>
 <div class="table-scroll"><table aria-label="Longest matching publication gaps">
@@ -509,8 +510,22 @@ function shortlistUpdates(rows) {
   return [...groups.values()].flatMap(group => historyDiagnostics(group.sort(chronological)))
     .sort((a,b) => chronological(a.current,b.current) || a.current.ocid.localeCompare(b.current.ocid))
 }
+function matchingGaps(rows) {
+  return shortlistUpdates(rows).sort((a,b) => b.hours - a.hours)
+}
+id("save-gaps").addEventListener("click", () => {
+  const pairs = matchingGaps(visibleNotices)
+  if (!pairs.length) return
+  const filters = Object.fromEntries(filterNames.map(name => [name,id(name).value]))
+  downloadRows([["Process ID","Previous notice","Previous UTC","Next notice","Next UTC","Hours",
+    "Added tags JSON","Removed tags JSON","Filter settings JSON","Sample SHA-256"],
+    ...pairs.map(({previous,current,hours,added,removed})=>[current.ocid,previous.id,previous.time,
+      current.id,current.time,hours,JSON.stringify(added),JSON.stringify(removed),JSON.stringify(filters),sourceInfo.sha256])
+  ], "matching-publication-gaps.csv")
+})
 function drawMatchingGaps(rows) {
-  const pairs = shortlistUpdates(rows).sort((a,b) => b.hours - a.hours)
+  const pairs = matchingGaps(rows)
+  id("save-gaps").disabled = !pairs.length
   const top = pairs.slice(0, 10)
   id("gap-status").textContent = pairs.length ?
     "Showing " + top.length + " of " + pairs.length + " consecutive matching pairs, longest first." :

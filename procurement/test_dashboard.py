@@ -1096,3 +1096,21 @@ class DashboardTest(unittest.TestCase):
                         "el => el.getBoundingClientRect().right <= el.closest('section').getBoundingClientRect().right"))
                     self.assertLessEqual(page.locator("#process-order").bounding_box()["width"], width)
             browser.close()
+
+    def test_gap_export(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_EXECUTABLE"))
+            page = browser.new_page(viewport={"width": 390, "height": 844})
+            page.goto(DASHBOARD.resolve().as_uri())
+            page.click("#matching-gaps summary")
+            with page.expect_download() as download:
+                page.click("#save-gaps")
+            with download.value.path().open(encoding="utf-8-sig", newline="") as stream:
+                rows = list(csv.DictReader(stream))
+            self.assertEqual(len(rows), 89)
+            for row in rows:
+                delta = datetime.fromisoformat(row["Next UTC"].replace("Z", "+00:00")) - datetime.fromisoformat(row["Previous UTC"].replace("Z", "+00:00"))
+                self.assertAlmostEqual(delta.total_seconds()/3600, float(row["Hours"]))
+            page.select_option("#release-view", "latest")
+            self.assertTrue(page.is_disabled("#save-gaps"))
+            browser.close()

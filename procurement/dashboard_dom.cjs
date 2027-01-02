@@ -578,3 +578,16 @@ console.log("Shortlist undo restores order and respects current filters after cl
   assert.equal(get("gap-list").children.length,0)
   get("reset").click()
 }
+
+{
+  get('reset').click()
+  get("save-gaps").click()
+  const csv = downloaded.parts.join("").trim().split("\r\n")
+  assert.equal(csv.length,90)
+  assert(csv[1].includes(get("gap-list").children[0].children[0].textContent))
+  assert(csv[89].includes(run("sourceInfo.sha256")))
+  get("release-view").value = "latest"
+  run("update()")
+  assert(get("save-gaps").disabled)
+  get('reset').click()
+}
